@@ -13,8 +13,9 @@ import com.example.accountingprogram.util.CategoryIconCatalog
 import com.example.accountingprogram.util.Formatters
 import com.example.accountingprogram.util.UiMotion.animateProgressTo
 
-class ChartBreakdownAdapter :
-    ListAdapter<ChartBreakdownItem, ChartBreakdownAdapter.ViewHolder>(DiffCallback) {
+class ChartBreakdownAdapter(
+    private val onItemClick: (ChartBreakdownItem) -> Unit = {}
+) : ListAdapter<ChartBreakdownItem, ChartBreakdownAdapter.ViewHolder>(DiffCallback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemChartBreakdownBinding.inflate(
@@ -22,7 +23,7 @@ class ChartBreakdownAdapter :
             parent,
             false
         )
-        return ViewHolder(binding)
+        return ViewHolder(binding, onItemClick)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
@@ -30,7 +31,8 @@ class ChartBreakdownAdapter :
     }
 
     class ViewHolder(
-        private val binding: ItemChartBreakdownBinding
+        private val binding: ItemChartBreakdownBinding,
+        private val onItemClick: (ChartBreakdownItem) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(item: ChartBreakdownItem) {
@@ -44,8 +46,15 @@ class ChartBreakdownAdapter :
             binding.tvAmount.text = Formatters.formatCurrency(item.amountCents)
             binding.tvSubtitle.text = item.subtitle
 
-            binding.progressShare.setIndicatorColor(item.colorInt)
+            val barColor = if (item.budgetCents > 0L && item.amountCents > item.budgetCents) {
+                0xFFC85A48.toInt()
+            } else {
+                item.colorInt
+            }
+            binding.progressShare.setIndicatorColor(barColor)
             binding.progressShare.animateProgressTo((item.percentage * 1000f).toInt().coerceIn(0, 1000))
+
+            binding.root.setOnClickListener { onItemClick(item) }
         }
     }
 

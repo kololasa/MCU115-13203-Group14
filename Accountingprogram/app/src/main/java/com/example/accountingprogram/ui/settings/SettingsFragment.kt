@@ -19,8 +19,10 @@ import com.example.accountingprogram.R
 import com.example.accountingprogram.databinding.FragmentSettingsBinding
 import com.example.accountingprogram.reminder.AppPreferences
 import com.example.accountingprogram.ui.AccountingViewModel
+import com.example.accountingprogram.ui.recurring.RecurringTransactionsBottomSheet
 import com.example.accountingprogram.util.CsvExporter
 import com.example.accountingprogram.util.Formatters
+import com.example.accountingprogram.util.JsonBackupManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -36,6 +38,8 @@ class SettingsFragment : Fragment() {
     private lateinit var viewModel: AccountingViewModel
     private var pendingCsvContent: String? = null
     private var pendingCsvCount: Int = 0
+    private var pendingJsonContent: String? = null
+    private var pendingJsonTxCount: Int = 0
 
     private val createCsvLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
@@ -46,7 +50,39 @@ class SettingsFragment : Fragment() {
         pendingCsvCount = 0
 
         if (uri == null || content == null) return@registerForActivityResult
-        writeCsvToUri(uri, content, count)
+        writeTextToUri(uri, content) { ok ->
+            if (ok) {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.export_csv_success, count),
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                Toast.makeText(requireContext(), R.string.export_csv_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private val createJsonLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        val content = pendingJsonContent
+        val count = pendingJsonTxCount
+        pendingJsonContent = null
+        pendingJsonTxCount = 0
+
+        if (uri == null || content == null) return@registerForActivityResult
+        writeTextToUri(uri, content) { ok ->
+            val msg = if (ok) "已成功匯出完整 JSON 備份（含 $count 筆紀錄）" else "匯出 JSON 備份失敗"
+            Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val openJsonLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        readJsonAndConfirmRestore(uri)
     }
 
     override fun onCreateView(
@@ -80,12 +116,34 @@ class SettingsFragment : Fragment() {
             showBudgetDialog()
         }
 
+        binding.rowCategoryBudgets.setOnClickListener {
+            if (parentFragmentManager.findFragmentByTag(CategoryBudgetsBottomSheet.TAG) == null) {
+                CategoryBudgetsBottomSheet.newInstance()
+                    .show(parentFragmentManager, CategoryBudgetsBottomSheet.TAG)
+            }
+        }
+
+        binding.rowRecurringRules.setOnClickListener {
+            if (parentFragmentManager.findFragmentByTag(RecurringTransactionsBottomSheet.TAG) == null) {
+                RecurringTransactionsBottomSheet.newInstance()
+                    .show(parentFragmentManager, RecurringTransactionsBottomSheet.TAG)
+            }
+        }
+
         binding.rowThemeMode.setOnClickListener {
             showThemePickerDialog()
         }
 
         binding.rowExportCsv.setOnClickListener {
             startCsvExport()
+        }
+
+        binding.rowExportJson.setOnClickListener {
+            startJsonExport()
+        }
+
+        binding.rowImportJson.setOnClickListener {
+            openJsonLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
         }
 
         binding.rowResetData.setOnClickListener {
@@ -115,7 +173,7 @@ class SettingsFragment : Fragment() {
                 launch {
                     viewModel.totalAssetsCents.collect { total ->
                         binding.tvSettingsAssetsSummary.text =
-                            "目前總資產 ${Formatters.formatCurrency(total)}"
+                            "目前淨資產 ${Formatters.formatCurrency(total)}"
                     }
                 }
                 launch {
@@ -124,6 +182,26 @@ class SettingsFragment : Fragment() {
                             "每月上限 ${Formatters.formatCurrency(budget)}"
                         } else {
                             getString(R.string.budget_not_set)
+                        }
+                    }
+                }
+                launch {
+                    viewModel.expenseCategories.collect { cats ->
+                        val configured = cats.count { it.monthlyBudgetCents > 0L }
+                        binding.tvSettingsCategoryBudgets.text = if (configured > 0) {
+                            "已為 $configured 個分類設定預算上限"
+                        } else {
+                            "針對飲食、購物等分類設定上限"
+                        }
+                    }
+                }
+                launch {
+                    viewModel.recurringRules.collect { rules ->
+                        val activeCount = rules.count { it.rule.isActive }
+                        binding.tvSettingsRecurringSummary.text = if (rules.isNotEmpty()) {
+                            "共 ${rules.size} 筆規則（$activeCount 筆啟用自動入帳）"
+                        } else {
+                            "設定房租、訂閱與薪資自動入帳"
                         }
                     }
                 }
@@ -144,29 +222,59 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    private fun writeCsvToUri(uri: Uri, csvContent: String, count: Int) {
+    private fun startJsonExport() {
+        viewModel.exportFullJsonBackup { json, txCount ->
+            if (!isAdded) return@exportFullJsonBackup
+            pendingJsonContent = json
+            pendingJsonTxCount = txCount
+            createJsonLauncher.launch(JsonBackupManager.suggestedFileName())
+        }
+    }
+
+    private fun readJsonAndConfirmRestore(uri: Uri) {
+        val appCtx = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val raw = withContext(Dispatchers.IO) {
+                try {
+                    appCtx.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            if (!isAdded) return@launch
+            if (raw.isNullOrBlank()) {
+                Toast.makeText(requireContext(), "無法讀取所選檔案", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("確定還原 JSON 備份？")
+                .setMessage("還原將會以備份檔內容覆蓋目前的帳戶、分類、明細、固定收支與範本，確定要繼續嗎？")
+                .setPositiveButton(R.string.confirm) { _, _ ->
+                    viewModel.importFullJsonBackup(raw) { _, message ->
+                        if (isAdded) {
+                            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun writeTextToUri(uri: Uri, content: String, onDone: (Boolean) -> Unit) {
         val appCtx = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             val ok = withContext(Dispatchers.IO) {
                 try {
                     appCtx.contentResolver.openOutputStream(uri)?.use { out ->
-                        out.write(csvContent.toByteArray(Charsets.UTF_8))
+                        out.write(content.toByteArray(Charsets.UTF_8))
                         out.flush()
                     } != null
                 } catch (_: Exception) {
                     false
                 }
             }
-            if (!isAdded) return@launch
-            if (ok) {
-                Toast.makeText(
-                    requireContext(),
-                    getString(R.string.export_csv_success, count),
-                    Toast.LENGTH_LONG
-                ).show()
-            } else {
-                Toast.makeText(requireContext(), R.string.export_csv_failed, Toast.LENGTH_SHORT).show()
-            }
+            if (isAdded) onDone(ok)
         }
     }
 

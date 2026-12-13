@@ -19,6 +19,9 @@ import android.widget.LinearLayout
 import android.widget.NumberPicker
 import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -37,6 +40,9 @@ import com.example.accountingprogram.databinding.FragmentTransactionsBinding
 import com.example.accountingprogram.ui.AccountingViewModel
 import com.example.accountingprogram.ui.entry.AddEditTransactionBottomSheet
 import com.example.accountingprogram.ui.settings.ReminderSettingsBottomSheet
+import com.example.accountingprogram.ui.theme.AccountingTheme
+import com.example.accountingprogram.util.BudgetPacingInfo
+import com.example.accountingprogram.util.BudgetPacingStatus
 import com.example.accountingprogram.util.Formatters
 import com.example.accountingprogram.util.UiMotion
 import com.example.accountingprogram.util.UiMotion.animateCurrencyTo
@@ -52,6 +58,7 @@ import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.util.Calendar
 import kotlin.math.roundToInt
 
 class TransactionsFragment : Fragment() {
@@ -74,6 +81,9 @@ class TransactionsFragment : Fragment() {
 
     private val searchQuery = MutableStateFlow("")
     private val activeFilter = MutableStateFlow(ListFilter.ALL)
+    private val isGlobalSearch = MutableStateFlow(false)
+    private val isCalendarExpanded = MutableStateFlow(false)
+    private val selectedCalendarDay = MutableStateFlow<Int?>(null)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -102,22 +112,26 @@ class TransactionsFragment : Fragment() {
             binding.btnNextMonth,
             binding.btnToday,
             binding.btnSearch,
-            binding.btnReminder
+            binding.btnReminder,
+            binding.btnToggleCalendar
         ).forEach { it.attachBouncePress(0.90f) }
 
         binding.btnPrevMonth.setOnClickListener { v ->
             v.hapticTick()
             binding.tvYearMonth.slideHint(-1)
+            selectedCalendarDay.value = null
             viewModel.previousMonth()
         }
         binding.btnNextMonth.setOnClickListener { v ->
             v.hapticTick()
             binding.tvYearMonth.slideHint(1)
+            selectedCalendarDay.value = null
             viewModel.nextMonth()
         }
         binding.btnToday.setOnClickListener { v ->
             v.hapticTick()
             v.popBounce(1.06f)
+            selectedCalendarDay.value = null
             viewModel.resetToCurrentMonth()
         }
         binding.tvYearMonth.setOnClickListener { v ->
@@ -137,8 +151,68 @@ class TransactionsFragment : Fragment() {
             }
         }
 
+        setupCalendarPanel()
         setupSearchAndFilter()
         observeState()
+    }
+
+    private fun setupCalendarPanel() {
+        binding.composeCalendarPanel.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        binding.composeCalendarPanel.setContent {
+            AccountingTheme {
+                val ym by viewModel.selectedYearMonth.collectAsState()
+                val dailySummaries by viewModel.dailyCalendarSummaries.collectAsState()
+                val streak by viewModel.loggingStreakDays.collectAsState()
+                val noSpend by viewModel.noSpendDaysInMonth.collectAsState()
+                val selectedDay by selectedCalendarDay.collectAsState()
+                TransactionsCalendarCard(
+                    year = ym.year,
+                    month = ym.month,
+                    dailySummaries = dailySummaries,
+                    selectedDay = selectedDay,
+                    streakDays = streak,
+                    noSpendDays = noSpend,
+                    onSelectDay = { day -> selectedCalendarDay.value = day }
+                )
+            }
+        }
+
+        binding.btnToggleCalendar.setOnClickListener { v ->
+            v.hapticTick()
+            v.popBounce(1.06f)
+            UiMotion.beginSmoothLayoutTransition(binding.root, 200L)
+            val expanded = !isCalendarExpanded.value
+            isCalendarExpanded.value = expanded
+            binding.composeCalendarPanel.isVisible = expanded
+            if (!expanded) {
+                selectedCalendarDay.value = null
+            }
+            updateCalendarToggleAppearance(expanded)
+        }
+        updateCalendarToggleAppearance(isCalendarExpanded.value)
+    }
+
+    private fun updateCalendarToggleAppearance(expanded: Boolean) {
+        val ctx = requireContext()
+        val radius = 14f * resources.displayMetrics.density
+        binding.btnToggleCalendar.text = if (expanded) "收合月曆" else "月曆"
+        binding.btnToggleCalendar.background = GradientDrawable().apply {
+            cornerRadius = radius
+            setColor(
+                ContextCompat.getColor(
+                    ctx,
+                    if (expanded) R.color.brand_primary else R.color.card_surface_subtle
+                )
+            )
+        }
+        binding.btnToggleCalendar.setTextColor(
+            ContextCompat.getColor(
+                ctx,
+                if (expanded) R.color.brand_on_primary else R.color.brand_primary
+            )
+        )
     }
 
     private fun setupSearchAndFilter() {
@@ -151,6 +225,7 @@ class TransactionsFragment : Fragment() {
                 binding.etSearchQuery.setText("")
                 searchQuery.value = ""
                 activeFilter.value = ListFilter.ALL
+                isGlobalSearch.value = false
                 refreshFilterPills()
             }
             updateSearchButtonTint()
@@ -170,6 +245,15 @@ class TransactionsFragment : Fragment() {
                 updateSearchButtonTint()
             }
         })
+
+        binding.filterScopeGlobal.attachBouncePress(0.93f)
+        binding.filterScopeGlobal.setOnClickListener { v ->
+            v.hapticTick()
+            v.popBounce(1.05f)
+            isGlobalSearch.value = !isGlobalSearch.value
+            refreshFilterPills()
+            updateSearchButtonTint()
+        }
 
         val filterMap = mapOf(
             binding.filterAll to ListFilter.ALL,
@@ -196,6 +280,7 @@ class TransactionsFragment : Fragment() {
     private fun refreshFilterPills() {
         val ctx = requireContext()
         val selected = activeFilter.value
+        val global = isGlobalSearch.value
         val activeBg = ContextCompat.getColor(ctx, R.color.brand_primary)
         val activeText = ContextCompat.getColor(ctx, R.color.brand_on_primary)
         val inactiveBg = ContextCompat.getColor(ctx, R.color.card_surface_subtle)
@@ -211,6 +296,8 @@ class TransactionsFragment : Fragment() {
             view.setTypeface(null, if (isActive) Typeface.BOLD else Typeface.NORMAL)
         }
 
+        binding.filterScopeGlobal.text = if (global) "跨月全部" else "僅搜本月"
+        style(binding.filterScopeGlobal, global)
         style(binding.filterAll, selected == ListFilter.ALL)
         style(binding.filterBank, selected == ListFilter.BANK)
         style(binding.filterCash, selected == ListFilter.CASH)
@@ -224,7 +311,8 @@ class TransactionsFragment : Fragment() {
         val ctx = requireContext()
         val isActive = binding.layoutSearchPanel.isVisible ||
             searchQuery.value.isNotBlank() ||
-            activeFilter.value != ListFilter.ALL
+            activeFilter.value != ListFilter.ALL ||
+            isGlobalSearch.value
         val iconColor = ContextCompat.getColor(
             ctx,
             if (isActive) R.color.expense_color else R.color.brand_primary
@@ -302,16 +390,16 @@ class TransactionsFragment : Fragment() {
 
                 val label = "${deleted.category.name} ${Formatters.formatCurrency(deleted.transaction.amountCents)}"
                 val anchor = requireActivity().findViewById<View>(R.id.fab_quick_add)
-                Snackbar.make(
+                val snackbar = Snackbar.make(
                     binding.root,
                     getString(R.string.deleted_snackbar, label),
                     Snackbar.LENGTH_LONG
                 )
-                    .setAnchorView(anchor)
                     .setAction(R.string.undo) {
                         viewModel.restoreTransaction(deleted.transaction)
                     }
-                    .show()
+                if (anchor != null) snackbar.setAnchorView(anchor)
+                snackbar.show()
             }
         }
         ItemTouchHelper(callback).attachToRecyclerView(binding.rvTransactions)
@@ -322,10 +410,12 @@ class TransactionsFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.accounts.collect { accounts ->
-                        val byType = accounts.associateBy { it.type }
-                        binding.tvMiniBank.animateCurrencyTo(byType[AccountType.BANK]?.balanceCents ?: 0L)
-                        binding.tvMiniCash.animateCurrencyTo(byType[AccountType.CASH]?.balanceCents ?: 0L)
-                        binding.tvMiniCoins.animateCurrencyTo(byType[AccountType.COINS]?.balanceCents ?: 0L)
+                        val bankSum = accounts.filter { it.type == AccountType.BANK }.sumOf { it.balanceCents }
+                        val cashSum = accounts.filter { it.type == AccountType.CASH }.sumOf { it.balanceCents }
+                        val coinsSum = accounts.filter { it.type == AccountType.COINS }.sumOf { it.balanceCents }
+                        binding.tvMiniBank.animateCurrencyTo(bankSum)
+                        binding.tvMiniCash.animateCurrencyTo(cashSum)
+                        binding.tvMiniCoins.animateCurrencyTo(coinsSum)
                     }
                 }
                 launch {
@@ -339,6 +429,26 @@ class TransactionsFragment : Fragment() {
                     }
                 }
                 launch {
+                    viewModel.loggingStreakDays.collect { streak ->
+                        binding.tvStreakBadge.isVisible = streak > 0
+                        if (streak > 0) {
+                            binding.tvStreakBadge.text = "連續 $streak 天"
+                        }
+                    }
+                }
+                launch {
+                    viewModel.autoPostedRecurringCount.collect { posted ->
+                        if (posted > 0) {
+                            Toast.makeText(
+                                requireContext(),
+                                "已自動入帳 $posted 筆到期固定收支",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            viewModel.consumeAutoPostedNotice()
+                        }
+                    }
+                }
+                launch {
                     viewModel.selectedYearMonth.collect { ym ->
                         binding.tvYearMonth.text = Formatters.formatYearMonth(ym.year, ym.month)
                         val (curY, curM) = Formatters.currentYearMonth()
@@ -348,33 +458,48 @@ class TransactionsFragment : Fragment() {
                 launch {
                     combine(
                         viewModel.monthlySummary,
-                        viewModel.monthlyBudgetCents
-                    ) { summary, budgetCents ->
-                        summary to budgetCents
-                    }.collect { (summary, budgetCents) ->
+                        viewModel.monthlyBudgetCents,
+                        viewModel.budgetPacing
+                    ) { summary, budgetCents, pacing ->
+                        Triple(summary, budgetCents, pacing)
+                    }.collect { (summary, budgetCents, pacing) ->
                         binding.tvMonthlyExpense.animateCurrencyTo(summary.totalExpenseCents, suffix = " ↓")
                         binding.tvMonthlyIncome.animateCurrencyTo(summary.totalIncomeCents, suffix = " ↑")
                         binding.tvMonthlyNet.animateCurrencyTo(summary.netCents, showPlusSign = true)
-                        binding.tvTxCount.text = "共 ${summary.transactionCount} 筆"
                         val netColor = when {
                             summary.netCents < 0L -> R.color.expense_color
                             summary.netCents > 0L -> R.color.income_color
                             else -> R.color.text_primary
                         }
                         binding.tvMonthlyNet.setTextColor(ContextCompat.getColor(requireContext(), netColor))
-                        renderBudgetProgress(summary.totalExpenseCents, budgetCents)
+                        renderBudgetProgress(summary.totalExpenseCents, budgetCents, pacing)
                     }
                 }
                 launch {
                     combine(
                         viewModel.monthlyTransactions,
-                        searchQuery,
-                        activeFilter
-                    ) { list, query, filter ->
-                        filterTransactions(list, query, filter)
-                    }.collect { filtered ->
+                        viewModel.allTransactions,
+                        combine(searchQuery, activeFilter, isGlobalSearch, selectedCalendarDay) { q, f, g, d ->
+                            FilterParams(q, f, g, d)
+                        }
+                    ) { monthly, all, params ->
+                        val source = if (params.globalSearch) all else monthly
+                        val filtered = filterTransactions(source, params)
+                        Triple(filtered, params, monthly.size)
+                    }.collect { (filtered, params, _) ->
                         adapter.submitTransactions(filtered)
-                        val hasFilter = searchQuery.value.isNotBlank() || activeFilter.value != ListFilter.ALL
+                        val hasFilter = params.query.isNotBlank() ||
+                            params.filter != ListFilter.ALL ||
+                            params.globalSearch ||
+                            params.selectedDay != null
+
+                        binding.tvSectionTitle.text = when {
+                            params.globalSearch -> "跨月搜尋結果"
+                            params.selectedDay != null -> "${viewModel.selectedYearMonth.value.month}月${params.selectedDay}日 明細"
+                            else -> "收支明細"
+                        }
+                        binding.tvTxCount.text = "共 ${filtered.size} 筆"
+
                         binding.layoutEmpty.isVisible = filtered.isEmpty()
                         binding.rvTransactions.isVisible = filtered.isNotEmpty()
                         if (filtered.isEmpty()) {
@@ -393,17 +518,25 @@ class TransactionsFragment : Fragment() {
 
     private fun filterTransactions(
         list: List<TransactionWithDetails>,
-        query: String,
-        filter: ListFilter
+        params: FilterParams
     ): List<TransactionWithDetails> {
-        val q = query.trim().lowercase()
+        val q = params.query.trim().lowercase()
+        val dayCal = Calendar.getInstance()
         return list.filter { item ->
             val tx = item.transaction
-            val matchesFilter = when (filter) {
+
+            if (!params.globalSearch && params.selectedDay != null) {
+                dayCal.timeInMillis = tx.timestampMillis
+                if (dayCal.get(Calendar.DAY_OF_MONTH) != params.selectedDay) {
+                    return@filter false
+                }
+            }
+
+            val matchesFilter = when (params.filter) {
                 ListFilter.ALL -> true
-                ListFilter.BANK -> tx.accountId == AccountType.BANK.defaultId || tx.toAccountId == AccountType.BANK.defaultId
-                ListFilter.CASH -> tx.accountId == AccountType.CASH.defaultId || tx.toAccountId == AccountType.CASH.defaultId
-                ListFilter.COINS -> tx.accountId == AccountType.COINS.defaultId || tx.toAccountId == AccountType.COINS.defaultId
+                ListFilter.BANK -> item.account.type == AccountType.BANK || item.toAccount?.type == AccountType.BANK
+                ListFilter.CASH -> item.account.type == AccountType.CASH || item.toAccount?.type == AccountType.CASH
+                ListFilter.COINS -> item.account.type == AccountType.COINS || item.toAccount?.type == AccountType.COINS
                 ListFilter.EXPENSE -> tx.type == TransactionType.EXPENSE
                 ListFilter.INCOME -> tx.type == TransactionType.INCOME
                 ListFilter.TRANSFER -> tx.type == TransactionType.TRANSFER
@@ -421,7 +554,11 @@ class TransactionsFragment : Fragment() {
         }
     }
 
-    private fun renderBudgetProgress(expenseCents: Long, budgetCents: Long) {
+    private fun renderBudgetProgress(
+        expenseCents: Long,
+        budgetCents: Long,
+        pacing: BudgetPacingInfo
+    ) {
         val hasBudget = budgetCents > 0L
         binding.layoutBudgetUnset.isVisible = !hasBudget
         binding.layoutBudgetActive.isVisible = hasBudget
@@ -442,7 +579,7 @@ class TransactionsFragment : Fragment() {
                 statusColor = ContextCompat.getColor(ctx, R.color.expense_color)
                 statusText = "已超支 ${Formatters.formatCurrency(-remaining)} ($pctInt%)"
             }
-            ratio >= 0.8f -> {
+            ratio >= 0.8f || pacing.status == BudgetPacingStatus.CAUTION -> {
                 statusColor = ContextCompat.getColor(ctx, R.color.account_coins)
                 statusText = "注意！剩餘 ${Formatters.formatCurrency(remaining)} ($pctInt%)"
             }
@@ -455,6 +592,16 @@ class TransactionsFragment : Fragment() {
         binding.tvBudgetStatus.text = statusText
         binding.tvBudgetStatus.setTextColor(statusColor)
         binding.progressBudget.setIndicatorColor(statusColor)
+
+        binding.tvBudgetPacing.isVisible = pacing.summaryText.isNotBlank()
+        binding.tvBudgetPacing.text = pacing.summaryText
+        binding.tvBudgetPacing.setTextColor(
+            when (pacing.status) {
+                BudgetPacingStatus.OVER_BUDGET -> ContextCompat.getColor(ctx, R.color.expense_color)
+                BudgetPacingStatus.CAUTION -> ContextCompat.getColor(ctx, R.color.account_coins)
+                else -> ContextCompat.getColor(ctx, R.color.text_secondary)
+            }
+        )
     }
 
     private fun showBudgetDialog() {
@@ -538,6 +685,7 @@ class TransactionsFragment : Fragment() {
             .setTitle("選擇年份與月份")
             .setView(container)
             .setPositiveButton(R.string.confirm) { _, _ ->
+                selectedCalendarDay.value = null
                 viewModel.setYearMonth(yearPicker.value, monthPicker.value)
             }
             .setNegativeButton(R.string.cancel, null)
@@ -548,4 +696,11 @@ class TransactionsFragment : Fragment() {
         super.onDestroyView()
         _binding = null
     }
+
+    private data class FilterParams(
+        val query: String,
+        val filter: ListFilter,
+        val globalSearch: Boolean,
+        val selectedDay: Int?
+    )
 }

@@ -117,12 +117,19 @@
             android:textSize="14sp" />
     </LinearLayout>
 
+    <!-- One-Tap Quick Templates Bar (Compose) -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/compose_quick_templates"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" />
+
     <!-- Mockup 2 Unified White Selection Card (Category Grid / Transfer + Account + Date & Note) -->
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="6dp"
         android:layout_weight="1"
         app:cardBackgroundColor="@color/card_surface"
         app:cardCornerRadius="18dp"
@@ -186,43 +193,18 @@
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
-                    <LinearLayout
+                    <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:orientation="horizontal">
+                        android:scrollbars="none">
 
-                        <TextView
-                            android:id="@+id/pill_from_bank"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_account_pill_outline"
-                            android:gravity="center"
-                            android:text="銀行存款"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/pill_from_cash"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_marginHorizontal="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_account_pill_outline"
-                            android:gravity="center"
-                            android:text="實體現金"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/pill_from_coins"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_account_pill_outline"
-                            android:gravity="center"
-                            android:text="零錢"
-                            android:textSize="13sp" />
-                    </LinearLayout>
+                        <LinearLayout
+                            android:id="@+id/container_from_accounts"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
 
                     <ImageButton
                         android:id="@+id/btn_swap_accounts"
@@ -246,43 +228,18 @@
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
-                    <LinearLayout
+                    <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:orientation="horizontal">
+                        android:scrollbars="none">
 
-                        <TextView
-                            android:id="@+id/pill_to_bank"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_account_pill_outline"
-                            android:gravity="center"
-                            android:text="銀行存款"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/pill_to_cash"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_marginHorizontal="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_account_pill_outline"
-                            android:gravity="center"
-                            android:text="實體現金"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/pill_to_coins"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_account_pill_outline"
-                            android:gravity="center"
-                            android:text="零錢"
-                            android:textSize="13sp" />
-                    </LinearLayout>
+                        <LinearLayout
+                            android:id="@+id/container_to_accounts"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
                 </LinearLayout>
             </FrameLayout>
 
@@ -304,48 +261,18 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
-                <LinearLayout
+                <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
+                    android:scrollbars="none">
 
-                    <TextView
-                        android:id="@+id/pill_account_bank"
+                    <LinearLayout
+                        android:id="@+id/container_single_accounts"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:background="@drawable/bg_account_pill_outline"
-                        android:gravity="center"
-                        android:paddingHorizontal="14dp"
-                        android:text="銀行存款"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/pill_account_cash"
-                        android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_account_pill_selected"
-                        android:gravity="center"
-                        android:paddingHorizontal="14dp"
-                        android:text="實體現金"
-                        android:textColor="@color/text_primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/pill_account_coins"
-                        android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_account_pill_outline"
-                        android:gravity="center"
-                        android:paddingHorizontal="14dp"
-                        android:text="零錢"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
             </LinearLayout>
 
             <!-- Date & Note Side-by-Side Row (Mockup 2) -->

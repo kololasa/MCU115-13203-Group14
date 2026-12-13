@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +18,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -31,15 +35,20 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.accountingprogram.R
+import com.example.accountingprogram.data.AccountEntity
 import com.example.accountingprogram.data.AccountType
 import com.example.accountingprogram.data.AccountingRepository
 import com.example.accountingprogram.data.CategoryEntity
+import com.example.accountingprogram.data.QuickTemplateWithDetails
 import com.example.accountingprogram.data.TransactionEntity
 import com.example.accountingprogram.data.TransactionType
 import com.example.accountingprogram.databinding.BottomSheetAddEditTransactionBinding
 import com.example.accountingprogram.databinding.DialogAddCategoryBinding
 import com.example.accountingprogram.databinding.ItemCategoryGridBinding
 import com.example.accountingprogram.ui.AccountingViewModel
+import com.example.accountingprogram.ui.theme.AccountingTheme
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.example.accountingprogram.util.CategoryIconCatalog
 import com.example.accountingprogram.util.Formatters
 import com.example.accountingprogram.util.IconOption
@@ -67,6 +76,7 @@ class AddEditTransactionBottomSheet : DialogFragment() {
     private var selectedCategoryId: Long = NO_ID
     private var selectedTimestampMillis: Long = System.currentTimeMillis()
 
+    private var accounts: List<AccountEntity> = emptyList()
     private var expenseCategories: List<CategoryEntity> = emptyList()
     private var incomeCategories: List<CategoryEntity> = emptyList()
 
@@ -143,6 +153,7 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         }
 
         setupHeaderAndInputs()
+        setupQuickTemplatesBar()
         setupCategoryGrid()
         setupKeypad()
         observeCategories()
@@ -178,26 +189,10 @@ class AddEditTransactionBottomSheet : DialogFragment() {
             switchTransactionType(TransactionType.TRANSFER)
         }
 
-        // Single account pills (Expense / Income)
+        // Dynamic account pills & action controls
         listOf(
-            binding.pillAccountBank, binding.pillAccountCash, binding.pillAccountCoins,
-            binding.pillFromBank, binding.pillFromCash, binding.pillFromCoins,
-            binding.pillToBank, binding.pillToCash, binding.pillToCoins,
             binding.pillDate, binding.btnSwapAccounts
         ).forEach { it.attachBouncePress(0.93f) }
-
-        binding.pillAccountBank.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectAccount(AccountType.BANK.defaultId) }
-        binding.pillAccountCash.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectAccount(AccountType.CASH.defaultId) }
-        binding.pillAccountCoins.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectAccount(AccountType.COINS.defaultId) }
-
-        // Transfer From -> To pills
-        binding.pillFromBank.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferFrom(AccountType.BANK.defaultId) }
-        binding.pillFromCash.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferFrom(AccountType.CASH.defaultId) }
-        binding.pillFromCoins.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferFrom(AccountType.COINS.defaultId) }
-
-        binding.pillToBank.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferTo(AccountType.BANK.defaultId) }
-        binding.pillToCash.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferTo(AccountType.CASH.defaultId) }
-        binding.pillToCoins.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferTo(AccountType.COINS.defaultId) }
 
         binding.btnSwapAccounts.setOnClickListener { v ->
             v.hapticTick()
@@ -322,33 +317,175 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         refreshAccountPills()
     }
 
-    private fun refreshAccountPills() {
-        val ctx = requireContext()
-        val activeText = ContextCompat.getColor(ctx, R.color.text_primary)
-        val inactiveText = ContextCompat.getColor(ctx, R.color.text_secondary)
+    private fun setupQuickTemplatesBar() {
+        val isEditing = editingTransactionId != NO_ID
+        binding.composeQuickTemplates.isVisible = !isEditing
+        if (isEditing) return
 
-        fun stylePill(pill: TextView, isSelected: Boolean) {
-            pill.setBackgroundResource(
-                if (isSelected) R.drawable.bg_account_pill_selected else R.drawable.bg_account_pill_outline
-            )
-            pill.setTextColor(if (isSelected) activeText else inactiveText)
-            pill.setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
+        binding.composeQuickTemplates.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        binding.composeQuickTemplates.setContent {
+            AccountingTheme {
+                val templates by viewModel.quickTemplates.collectAsState()
+                QuickTemplatesBar(
+                    templates = templates,
+                    onApplyTemplate = { applyQuickTemplate(it) },
+                    onDeleteTemplate = { confirmDeleteTemplate(it) },
+                    onSaveCurrentAsTemplate = { showSaveTemplateDialog() }
+                )
+            }
+        }
+    }
+
+    private fun applyQuickTemplate(item: QuickTemplateWithDetails) {
+        hideSystemKeyboard()
+        val tpl = item.template
+        selectedType = tpl.type
+        selectedAccountId = tpl.accountId
+        if (tpl.type == TransactionType.TRANSFER && tpl.toAccountId != null) {
+            selectedToAccountId = tpl.toAccountId
+        }
+        selectedCategoryId = tpl.categoryId
+        if (tpl.amountCents > 0L) {
+            calculator.setInitialAmountCents(tpl.amountCents)
+        }
+        binding.etNote.setText(tpl.note)
+        viewModel.recordQuickTemplateUsed(tpl.id)
+
+        refreshTypeTabs()
+        refreshAccountPills()
+        refreshModeLayout()
+        refreshAmountDisplay()
+        Toast.makeText(requireContext(), "已套用範本「${tpl.name}」", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showSaveTemplateDialog() {
+        val ctx = requireContext()
+        val currentAmount = calculator.evaluateToCents().coerceAtLeast(0L)
+        val note = binding.etNote.text?.toString()?.trim().orEmpty()
+        val suggestedName = when {
+            note.isNotBlank() -> note.take(12)
+            selectedType == TransactionType.TRANSFER -> "常用轉帳"
+            else -> {
+                val cats = if (selectedType == TransactionType.INCOME) incomeCategories else expenseCategories
+                cats.firstOrNull { it.id == selectedCategoryId }?.name ?: "常用記帳"
+            }
         }
 
-        // Single account selector
-        stylePill(binding.pillAccountBank, selectedAccountId == AccountType.BANK.defaultId)
-        stylePill(binding.pillAccountCash, selectedAccountId == AccountType.CASH.defaultId)
-        stylePill(binding.pillAccountCoins, selectedAccountId == AccountType.COINS.defaultId)
+        val inputLayout = TextInputLayout(ctx).apply {
+            hint = "範本名稱（例：早餐、通勤捷運、拿鐵）"
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+        }
+        val editText = TextInputEditText(ctx).apply {
+            setText(suggestedName)
+            selectAll()
+        }
+        inputLayout.addView(editText)
+        val container = FrameLayout(ctx).apply {
+            val padH = (20 * resources.displayMetrics.density).toInt()
+            val padT = (12 * resources.displayMetrics.density).toInt()
+            setPadding(padH, padT, padH, 0)
+            addView(inputLayout)
+        }
 
-        // Transfer From selector
-        stylePill(binding.pillFromBank, selectedAccountId == AccountType.BANK.defaultId)
-        stylePill(binding.pillFromCash, selectedAccountId == AccountType.CASH.defaultId)
-        stylePill(binding.pillFromCoins, selectedAccountId == AccountType.COINS.defaultId)
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("存為常用快速範本")
+            .setView(container)
+            .setPositiveButton(R.string.confirm) { _, _ ->
+                val name = editText.text?.toString()?.trim().orEmpty()
+                if (name.isEmpty()) {
+                    Toast.makeText(ctx, "請輸入範本名稱", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val catId = if (selectedType == TransactionType.TRANSFER) {
+                    AccountingRepository.TRANSFER_CATEGORY_ID
+                } else {
+                    val cats = if (selectedType == TransactionType.INCOME) incomeCategories else expenseCategories
+                    selectedCategoryId.takeIf { it != NO_ID } ?: cats.firstOrNull()?.id ?: 1L
+                }
+                viewModel.saveQuickTemplate(
+                    name = name,
+                    type = selectedType,
+                    amountCents = currentAmount,
+                    accountId = selectedAccountId,
+                    toAccountId = if (selectedType == TransactionType.TRANSFER) selectedToAccountId else null,
+                    categoryId = catId,
+                    note = note
+                ) {
+                    if (isAdded) {
+                        Toast.makeText(ctx, "已儲存常用範本「$name」", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
 
-        // Transfer To selector
-        stylePill(binding.pillToBank, selectedToAccountId == AccountType.BANK.defaultId)
-        stylePill(binding.pillToCash, selectedToAccountId == AccountType.CASH.defaultId)
-        stylePill(binding.pillToCoins, selectedToAccountId == AccountType.COINS.defaultId)
+    private fun confirmDeleteTemplate(item: QuickTemplateWithDetails) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("刪除常用範本？")
+            .setMessage("確定要刪除「${item.template.name}」範本嗎？")
+            .setPositiveButton(R.string.delete) { _, _ ->
+                viewModel.deleteQuickTemplate(item.template.id)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun refreshAccountPills() {
+        val ctx = requireContext()
+        val list = if (accounts.isNotEmpty()) accounts else AccountingRepository.defaultAccounts()
+        if (list.none { it.id == selectedAccountId }) {
+            selectedAccountId = list.first().id
+        }
+        if (list.none { it.id == selectedToAccountId } || selectedToAccountId == selectedAccountId) {
+            selectedToAccountId = defaultOtherAccountId(selectedAccountId)
+        }
+
+        val activeText = ContextCompat.getColor(ctx, R.color.text_primary)
+        val inactiveText = ContextCompat.getColor(ctx, R.color.text_secondary)
+        val density = resources.displayMetrics.density
+
+        fun populateContainer(
+            container: LinearLayout,
+            selectedId: Long,
+            heightDp: Int,
+            onPick: (Long) -> Unit
+        ) {
+            container.removeAllViews()
+            list.forEachIndexed { idx, acc ->
+                val isSelected = acc.id == selectedId
+                val pill = TextView(ctx).apply {
+                    text = acc.name
+                    textSize = 12f
+                    gravity = Gravity.CENTER
+                    setPadding((14 * density).toInt(), 0, (14 * density).toInt(), 0)
+                    setBackgroundResource(
+                        if (isSelected) R.drawable.bg_account_pill_selected else R.drawable.bg_account_pill_outline
+                    )
+                    setTextColor(if (isSelected) activeText else inactiveText)
+                    setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        (heightDp * density).toInt()
+                    ).apply {
+                        if (idx > 0) marginStart = (8 * density).toInt()
+                    }
+                    attachBouncePress(0.93f)
+                    setOnClickListener { v ->
+                        v.hapticTick()
+                        v.popBounce(1.05f)
+                        onPick(acc.id)
+                    }
+                }
+                container.addView(pill)
+            }
+        }
+
+        populateContainer(binding.containerSingleAccounts, selectedAccountId, 34) { selectAccount(it) }
+        populateContainer(binding.containerFromAccounts, selectedAccountId, 38) { selectTransferFrom(it) }
+        populateContainer(binding.containerToAccounts, selectedToAccountId, 38) { selectTransferTo(it) }
     }
 
     private fun setupCategoryGrid() {
@@ -371,6 +508,12 @@ class AddEditTransactionBottomSheet : DialogFragment() {
     private fun observeCategories() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.accounts.collect { list ->
+                        accounts = list
+                        refreshAccountPills()
+                    }
+                }
                 launch {
                     viewModel.expenseCategories.collect { list ->
                         expenseCategories = list
@@ -619,14 +762,16 @@ class AddEditTransactionBottomSheet : DialogFragment() {
             .show()
     }
 
-    private fun accountDisplayName(id: Long): String = when (id) {
-        AccountType.BANK.defaultId -> AccountType.BANK.displayName
-        AccountType.COINS.defaultId -> AccountType.COINS.displayName
-        else -> AccountType.CASH.displayName
-    }
+    private fun accountDisplayName(id: Long): String =
+        accounts.firstOrNull { it.id == id }?.name ?: when (id) {
+            AccountType.BANK.defaultId -> AccountType.BANK.displayName
+            AccountType.COINS.defaultId -> AccountType.COINS.displayName
+            else -> AccountType.CASH.displayName
+        }
 
     private fun defaultOtherAccountId(currentId: Long): Long =
-        if (currentId == AccountType.BANK.defaultId) AccountType.CASH.defaultId else AccountType.BANK.defaultId
+        accounts.firstOrNull { it.id != currentId }?.id
+            ?: if (currentId == AccountType.BANK.defaultId) AccountType.CASH.defaultId else AccountType.BANK.defaultId
 
     private fun showAddCustomCategoryDialog() {
         val ctx = requireContext()

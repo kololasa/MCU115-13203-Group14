@@ -64,6 +64,8 @@ object CategoryIconCatalog {
         "bank" -> R.drawable.ic_account_bank
         "cash" -> R.drawable.ic_account_cash
         "coins" -> R.drawable.ic_account_coins
+        "ewallet" -> R.drawable.ic_account_cash
+        "credit_card" -> R.drawable.ic_account_bank
         "transfer" -> R.drawable.ic_transfer
         else -> R.drawable.ic_cat_other
     }

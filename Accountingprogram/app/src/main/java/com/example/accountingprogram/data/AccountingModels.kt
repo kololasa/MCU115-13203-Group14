@@ -14,10 +14,34 @@ enum class TransactionType {
     TRANSFER
 }
 
-enum class AccountType(val defaultId: Long, val displayName: String, val colorHex: Int) {
+enum class RecurringFrequency(val displayName: String) {
+    DAILY("每日"),
+    WEEKLY("每週"),
+    MONTHLY("每月")
+}
+
+enum class AccountType(
+    val defaultId: Long,
+    val displayName: String,
+    val colorHex: Int,
+    val isLiability: Boolean = false
+) {
     BANK(1L, "銀行存款", 0xFF5B8FB9.toInt()),
     CASH(2L, "實體現金", 0xFF5A9E7C.toInt()),
-    COINS(3L, "零錢", 0xFFD99B4E.toInt())
+    COINS(3L, "零錢", 0xFFD99B4E.toInt()),
+    EWALLET(4L, "電子支付", 0xFF5BA396.toInt()),
+    CREDIT_CARD(5L, "信用卡", 0xFFC85A48.toInt(), isLiability = true),
+    INVESTMENT(6L, "投資帳戶", 0xFF7B87B8.toInt());
+
+    val iconKey: String
+        get() = when (this) {
+            BANK -> "bank"
+            CASH -> "cash"
+            COINS -> "coins"
+            EWALLET -> "ewallet"
+            CREDIT_CARD -> "credit_card"
+            INVESTMENT -> "investment"
+        }
 }
 
 @Entity(tableName = "accounts")
@@ -36,7 +60,8 @@ data class CategoryEntity(
     val type: TransactionType,
     val iconKey: String,
     val colorInt: Int,
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    val monthlyBudgetCents: Long = 0L
 )
 
 @Entity(
@@ -98,6 +123,128 @@ data class TransactionWithDetails(
     val toAccount: AccountEntity? = null
 )
 
+@Entity(
+    tableName = "recurring_rules",
+    foreignKeys = [
+        ForeignKey(
+            entity = AccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["accountId"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = AccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["toAccountId"],
+            onDelete = ForeignKey.SET_NULL
+        ),
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [
+        Index("accountId"),
+        Index("toAccountId"),
+        Index("categoryId"),
+        Index("nextDueMillis")
+    ]
+)
+data class RecurringRuleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val title: String,
+    val type: TransactionType,
+    val amountCents: Long,
+    val accountId: Long,
+    val toAccountId: Long? = null,
+    val categoryId: Long,
+    val note: String = "",
+    val frequency: RecurringFrequency = RecurringFrequency.MONTHLY,
+    val dayOfPeriod: Int = 1,
+    val nextDueMillis: Long,
+    val isActive: Boolean = true
+)
+
+data class RecurringRuleWithDetails(
+    @Embedded val rule: RecurringRuleEntity,
+    @Relation(
+        parentColumn = "accountId",
+        entityColumn = "id"
+    )
+    val account: AccountEntity,
+    @Relation(
+        parentColumn = "categoryId",
+        entityColumn = "id"
+    )
+    val category: CategoryEntity,
+    @Relation(
+        parentColumn = "toAccountId",
+        entityColumn = "id"
+    )
+    val toAccount: AccountEntity? = null
+)
+
+@Entity(
+    tableName = "quick_templates",
+    foreignKeys = [
+        ForeignKey(
+            entity = AccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["accountId"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = AccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["toAccountId"],
+            onDelete = ForeignKey.SET_NULL
+        ),
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [
+        Index("accountId"),
+        Index("toAccountId"),
+        Index("categoryId")
+    ]
+)
+data class QuickTemplateEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val name: String,
+    val type: TransactionType,
+    val amountCents: Long,
+    val accountId: Long,
+    val toAccountId: Long? = null,
+    val categoryId: Long,
+    val note: String = "",
+    val usageCount: Int = 0
+)
+
+data class QuickTemplateWithDetails(
+    @Embedded val template: QuickTemplateEntity,
+    @Relation(
+        parentColumn = "accountId",
+        entityColumn = "id"
+    )
+    val account: AccountEntity,
+    @Relation(
+        parentColumn = "categoryId",
+        entityColumn = "id"
+    )
+    val category: CategoryEntity,
+    @Relation(
+        parentColumn = "toAccountId",
+        entityColumn = "id"
+    )
+    val toAccount: AccountEntity? = null
+)
+
 class AccountingTypeConverters {
     @TypeConverter
     fun fromTransactionType(value: TransactionType): String = value.name
@@ -110,6 +257,12 @@ class AccountingTypeConverters {
 
     @TypeConverter
     fun toAccountType(value: String): AccountType = AccountType.valueOf(value)
+
+    @TypeConverter
+    fun fromRecurringFrequency(value: RecurringFrequency): String = value.name
+
+    @TypeConverter
+    fun toRecurringFrequency(value: String): RecurringFrequency = RecurringFrequency.valueOf(value)
 }
 
 object BalanceMath {

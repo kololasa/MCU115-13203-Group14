@@ -91,10 +91,14 @@ class MainActivityFunctionalTest {
                 assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.fab_quick_add)?.visibility)
                 assertTrue(activity.findViewById<View>(R.id.fragment_container) is FragmentContainerView)
 
-                // Zero ComposeView interference when flag is disabled
+                // Zero MainActivity-shell ComposeView interference when flag is disabled
+                // (child Fragments inside fragment_container may legitimately host their own ComposeViews)
                 assertTrue(
-                    "Legacy mode must not attach any ComposeView",
-                    findAllComposeViews(activity.window.decorView).isEmpty()
+                    "Legacy MainActivity shell must not attach any ComposeView",
+                    findAllComposeViews(
+                        root = activity.window.decorView,
+                        excludeSubtreeId = R.id.fragment_container
+                    ).isEmpty()
                 )
 
                 // Domain labels are rendered in legacy TextViews
@@ -565,9 +569,15 @@ class MainActivityFunctionalTest {
         }
     }
 
-    private fun findAllComposeViews(root: View): List<ComposeView> {
+    private fun findAllComposeViews(
+        root: View,
+        excludeSubtreeId: Int = View.NO_ID
+    ): List<ComposeView> {
         val result = mutableListOf<ComposeView>()
         fun traverse(view: View) {
+            if (excludeSubtreeId != View.NO_ID && view.id == excludeSubtreeId) {
+                return
+            }
             if (view is ComposeView) {
                 result += view
             }

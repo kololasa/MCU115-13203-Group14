@@ -6,6 +6,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -15,9 +18,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.accountingprogram.R
+import com.example.accountingprogram.data.TransactionType
 import com.example.accountingprogram.databinding.FragmentChartsBinding
 import com.example.accountingprogram.ui.AccountingViewModel
 import com.example.accountingprogram.ui.ChartBreakdownItem
+import com.example.accountingprogram.ui.theme.AccountingTheme
 import com.example.accountingprogram.ui.view.PieSlice
 import com.example.accountingprogram.util.Formatters
 import com.example.accountingprogram.util.UiMotion.attachBouncePress
@@ -32,6 +37,7 @@ class ChartsFragment : Fragment() {
     private enum class ChartMode {
         EXPENSE,
         INCOME,
+        TREND,
         ASSETS
     }
 
@@ -39,7 +45,7 @@ class ChartsFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var viewModel: AccountingViewModel
-    private val breakdownAdapter = ChartBreakdownAdapter()
+    private lateinit var breakdownAdapter: ChartBreakdownAdapter
     private val currentMode = MutableStateFlow(ChartMode.EXPENSE)
 
     override fun onCreateView(
@@ -55,8 +61,39 @@ class ChartsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         viewModel = ViewModelProvider(requireActivity())[AccountingViewModel::class.java]
 
+        breakdownAdapter = ChartBreakdownAdapter { item ->
+            val mode = currentMode.value
+            if (mode == ChartMode.EXPENSE || mode == ChartMode.INCOME) {
+                val txType = if (mode == ChartMode.EXPENSE) TransactionType.EXPENSE else TransactionType.INCOME
+                if (parentFragmentManager.findFragmentByTag(CategoryDrillDownBottomSheet.TAG) == null) {
+                    CategoryDrillDownBottomSheet.newInstance(
+                        categoryId = item.id,
+                        categoryName = item.label,
+                        txType = txType,
+                        colorInt = item.colorInt
+                    ).show(parentFragmentManager, CategoryDrillDownBottomSheet.TAG)
+                }
+            }
+        }
+
         binding.rvChartBreakdown.layoutManager = LinearLayoutManager(requireContext())
         binding.rvChartBreakdown.adapter = breakdownAdapter
+
+        binding.composeTrendPanel.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        binding.composeTrendPanel.setContent {
+            AccountingTheme {
+                val points by viewModel.monthlyTrend.collectAsState()
+                val ym by viewModel.selectedYearMonth.collectAsState()
+                MonthlyTrendSection(
+                    points = points,
+                    selectedYear = ym.year,
+                    selectedMonth = ym.month,
+                    onSelectMonth = { y, m -> viewModel.setYearMonth(y, m) }
+                )
+            }
+        }
 
         binding.btnChartPrevMonth.attachBouncePress(0.90f)
         binding.btnChartNextMonth.attachBouncePress(0.90f)
@@ -78,6 +115,10 @@ class ChartsFragment : Fragment() {
         binding.tabModeIncome.setOnClickListener { v ->
             v.hapticTick()
             setMode(ChartMode.INCOME)
+        }
+        binding.tabModeTrend.setOnClickListener { v ->
+            v.hapticTick()
+            setMode(ChartMode.TREND)
         }
         binding.tabModeAssets.setOnClickListener { v ->
             v.hapticTick()
@@ -107,6 +148,7 @@ class ChartsFragment : Fragment() {
 
         styleTab(binding.tabModeExpense, active == ChartMode.EXPENSE)
         styleTab(binding.tabModeIncome, active == ChartMode.INCOME)
+        styleTab(binding.tabModeTrend, active == ChartMode.TREND)
         styleTab(binding.tabModeAssets, active == ChartMode.ASSETS)
     }
 
@@ -137,7 +179,17 @@ class ChartsFragment : Fragment() {
 
     private fun renderChart(payload: RenderPayload) {
         val mode = payload.mode
+        val isTrend = mode == ChartMode.TREND
+
         binding.layoutChartMonthBar.isVisible = mode != ChartMode.ASSETS
+        binding.composeTrendPanel.isVisible = isTrend
+        binding.cardPieChart.isVisible = !isTrend
+
+        if (isTrend) {
+            binding.rvChartBreakdown.isVisible = false
+            binding.tvBreakdownEmpty.isVisible = false
+            return
+        }
 
         val items: List<ChartBreakdownItem>
         val centerTitle: String
@@ -159,6 +211,7 @@ class ChartsFragment : Fragment() {
                 centerTitle = getString(R.string.total_assets)
                 centerTotalCents = payload.totalAssetsCents
             }
+            ChartMode.TREND -> return
         }
 
         val slices = items

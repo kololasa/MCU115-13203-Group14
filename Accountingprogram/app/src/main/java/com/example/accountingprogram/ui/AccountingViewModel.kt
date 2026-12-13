@@ -8,18 +8,31 @@ import com.example.accountingprogram.data.AccountType
 import com.example.accountingprogram.data.AccountingDatabase
 import com.example.accountingprogram.data.AccountingRepository
 import com.example.accountingprogram.data.CategoryEntity
+import com.example.accountingprogram.data.QuickTemplateEntity
+import com.example.accountingprogram.data.QuickTemplateWithDetails
+import com.example.accountingprogram.data.RecurringFrequency
+import com.example.accountingprogram.data.RecurringRuleEntity
+import com.example.accountingprogram.data.RecurringRuleWithDetails
 import com.example.accountingprogram.data.TransactionEntity
 import com.example.accountingprogram.data.TransactionType
 import com.example.accountingprogram.data.TransactionWithDetails
 import com.example.accountingprogram.reminder.AppPreferences
 import com.example.accountingprogram.reminder.ReminderScheduler
+import com.example.accountingprogram.util.AccountingInsightsMath
+import com.example.accountingprogram.util.AssetsOverview
+import com.example.accountingprogram.util.BudgetPacingInfo
 import com.example.accountingprogram.util.CsvExporter
+import com.example.accountingprogram.util.DayCalendarSummary
 import com.example.accountingprogram.util.Formatters
+import com.example.accountingprogram.util.JsonBackupManager
+import com.example.accountingprogram.util.MonthlyTrendPoint
+import com.example.accountingprogram.util.RecurringScheduleMath
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -51,7 +64,8 @@ data class ChartBreakdownItem(
     val colorInt: Int,
     val amountCents: Long,
     val percentage: Float,
-    val subtitle: String
+    val subtitle: String,
+    val budgetCents: Long = 0L
 )
 
 data class ReminderUiState(
@@ -89,11 +103,18 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
     )
     val selectedYearMonth: StateFlow<YearMonthSelection> = _selectedYearMonth.asStateFlow()
 
+    private val _autoPostedRecurringCount = MutableStateFlow(0)
+    val autoPostedRecurringCount: StateFlow<Int> = _autoPostedRecurringCount.asStateFlow()
+
     val accounts: StateFlow<List<AccountEntity>> = repository.observeAccounts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val totalAssetsCents: StateFlow<Long> = accounts
-        .map { list -> list.sumOf { it.balanceCents } }
+    val assetsOverview: StateFlow<AssetsOverview> = accounts
+        .map { AccountingInsightsMath.computeAssetsOverview(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AssetsOverview())
+
+    val totalAssetsCents: StateFlow<Long> = assetsOverview
+        .map { it.netWorthCents }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     val expenseCategories: StateFlow<List<CategoryEntity>> =
@@ -102,6 +123,10 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
 
     val incomeCategories: StateFlow<List<CategoryEntity>> =
         repository.observeCategoriesByType(TransactionType.INCOME)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val allTransactions: StateFlow<List<TransactionWithDetails>> =
+        repository.observeAllTransactions()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val monthlyTransactions: StateFlow<List<TransactionWithDetails>> = selectedYearMonth
@@ -130,6 +155,43 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MonthlySummary())
 
+    val dailyCalendarSummaries: StateFlow<Map<Int, DayCalendarSummary>> =
+        combine(monthlyTransactions, selectedYearMonth) { list, ym ->
+            AccountingInsightsMath.buildDailyCalendarSummaries(list, ym.year, ym.month)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    val budgetPacing: StateFlow<BudgetPacingInfo> =
+        combine(monthlySummary, monthlyBudgetCents, selectedYearMonth) { summary, budget, ym ->
+            AccountingInsightsMath.computeBudgetPacing(
+                spentCents = summary.totalExpenseCents,
+                budgetCents = budget,
+                year = ym.year,
+                month = ym.month
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BudgetPacingInfo())
+
+    val loggingStreakDays: StateFlow<Int> = allTransactions
+        .map { AccountingInsightsMath.computeLoggingStreakDays(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val noSpendDaysInMonth: StateFlow<Int> =
+        combine(monthlyTransactions, selectedYearMonth) { list, ym ->
+            AccountingInsightsMath.computeNoSpendDaysInMonth(list, ym.year, ym.month)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val monthlyTrend: StateFlow<List<MonthlyTrendPoint>> =
+        combine(allTransactions, selectedYearMonth) { all, ym ->
+            AccountingInsightsMath.buildMonthlyTrend(all, ym.year, ym.month, monthsCount = 6)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val recurringRules: StateFlow<List<RecurringRuleWithDetails>> =
+        repository.observeRecurringRules()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val quickTemplates: StateFlow<List<QuickTemplateWithDetails>> =
+        repository.observeQuickTemplates()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val expenseBreakdown: StateFlow<List<ChartBreakdownItem>> = monthlyTransactions
         .map { buildCategoryBreakdown(it, TransactionType.EXPENSE) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -145,7 +207,15 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
     init {
         viewModelScope.launch {
             repository.ensureSeeded()
+            val posted = repository.processDueRecurringRules()
+            if (posted > 0) {
+                _autoPostedRecurringCount.value = posted
+            }
         }
+    }
+
+    fun consumeAutoPostedNotice() {
+        _autoPostedRecurringCount.value = 0
     }
 
     fun previousMonth() {
@@ -166,6 +236,8 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
         val (y, m) = Formatters.currentYearMonth()
         _selectedYearMonth.value = YearMonthSelection(y, m)
     }
+
+    // --- Transactions ---
 
     fun addTransaction(
         type: TransactionType,
@@ -195,20 +267,6 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun setMonthlyBudget(budgetCents: Long) {
-        val safe = budgetCents.coerceAtLeast(0L)
-        appPrefs.monthlyBudgetCents = safe
-        _monthlyBudgetCents.value = safe
-    }
-
-    fun exportAllTransactionsCsv(onReady: (csvContent: String, count: Int) -> Unit) {
-        viewModelScope.launch {
-            val all = repository.getAllTransactionsSnapshot()
-            val csv = CsvExporter.buildCsv(all)
-            onReady(csv, all.size)
-        }
-    }
-
     fun updateTransaction(updated: TransactionEntity) {
         viewModelScope.launch {
             repository.updateTransaction(updated)
@@ -221,9 +279,51 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    // --- Budgets ---
+
+    fun setMonthlyBudget(budgetCents: Long) {
+        val safe = budgetCents.coerceAtLeast(0L)
+        appPrefs.monthlyBudgetCents = safe
+        _monthlyBudgetCents.value = safe
+    }
+
+    fun updateCategoryBudget(categoryId: Long, budgetCents: Long) {
+        viewModelScope.launch {
+            repository.updateCategoryBudget(categoryId, budgetCents)
+        }
+    }
+
+    // --- Accounts ---
+
     fun updateAccountBalance(accountId: Long, newBalanceCents: Long) {
         viewModelScope.launch {
             repository.setAccountBalance(accountId, newBalanceCents)
+        }
+    }
+
+    fun addCustomAccount(
+        name: String,
+        type: AccountType,
+        balanceCents: Long,
+        colorInt: Int,
+        onCreated: (Long) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val id = repository.addCustomAccount(name, type, balanceCents, colorInt)
+            onCreated(id)
+        }
+    }
+
+    fun updateAccount(account: AccountEntity) {
+        viewModelScope.launch {
+            repository.updateAccount(account)
+        }
+    }
+
+    fun deleteAccountIfUnused(accountId: Long, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val deleted = repository.deleteAccountIfUnused(accountId)
+            onResult(deleted)
         }
     }
 
@@ -234,6 +334,145 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
             repository.setAccountBalance(AccountType.COINS.defaultId, coinsCents)
         }
     }
+
+    // --- Recurring Rules ---
+
+    fun saveRecurringRule(
+        existingId: Long = 0L,
+        title: String,
+        type: TransactionType,
+        amountCents: Long,
+        accountId: Long,
+        toAccountId: Long? = null,
+        categoryId: Long,
+        note: String = "",
+        frequency: RecurringFrequency,
+        dayOfPeriod: Int,
+        isActive: Boolean = true,
+        onSaved: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val nextDue = RecurringScheduleMath.computeInitialNextDueMillis(frequency, dayOfPeriod)
+            repository.saveRecurringRule(
+                RecurringRuleEntity(
+                    id = existingId,
+                    title = title,
+                    type = type,
+                    amountCents = amountCents,
+                    accountId = accountId,
+                    toAccountId = toAccountId,
+                    categoryId = categoryId,
+                    note = note,
+                    frequency = frequency,
+                    dayOfPeriod = dayOfPeriod,
+                    nextDueMillis = nextDue,
+                    isActive = isActive
+                )
+            )
+            onSaved()
+        }
+    }
+
+    fun setRecurringRuleActive(id: Long, isActive: Boolean) {
+        viewModelScope.launch {
+            repository.setRecurringRuleActive(id, isActive)
+        }
+    }
+
+    fun deleteRecurringRule(id: Long) {
+        viewModelScope.launch {
+            repository.deleteRecurringRule(id)
+        }
+    }
+
+    fun executeRecurringRuleNow(ruleId: Long, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = repository.executeRecurringRuleNow(ruleId)
+            onDone(ok)
+        }
+    }
+
+    // --- Quick Templates ---
+
+    fun saveQuickTemplate(
+        name: String,
+        type: TransactionType,
+        amountCents: Long,
+        accountId: Long,
+        toAccountId: Long? = null,
+        categoryId: Long,
+        note: String = "",
+        onSaved: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            repository.saveQuickTemplate(
+                QuickTemplateEntity(
+                    name = name,
+                    type = type,
+                    amountCents = amountCents,
+                    accountId = accountId,
+                    toAccountId = toAccountId,
+                    categoryId = categoryId,
+                    note = note
+                )
+            )
+            onSaved()
+        }
+    }
+
+    fun recordQuickTemplateUsed(templateId: Long) {
+        viewModelScope.launch {
+            repository.incrementQuickTemplateUsage(templateId)
+        }
+    }
+
+    fun deleteQuickTemplate(templateId: Long) {
+        viewModelScope.launch {
+            repository.deleteQuickTemplate(templateId)
+        }
+    }
+
+    // --- Export / Import ---
+
+    fun exportAllTransactionsCsv(onReady: (csvContent: String, count: Int) -> Unit) {
+        viewModelScope.launch {
+            val all = repository.getAllTransactionsSnapshot()
+            val csv = CsvExporter.buildCsv(all)
+            onReady(csv, all.size)
+        }
+    }
+
+    fun exportFullJsonBackup(onReady: (jsonContent: String, txCount: Int) -> Unit) {
+        viewModelScope.launch {
+            val payload = repository.buildBackupPayload(_monthlyBudgetCents.value)
+            val json = JsonBackupManager.serialize(payload)
+            onReady(json, payload.transactions.size)
+        }
+    }
+
+    fun importFullJsonBackup(
+        rawJson: String,
+        onResult: (success: Boolean, message: String) -> Unit
+    ) {
+        viewModelScope.launch {
+            val parsed = JsonBackupManager.deserialize(rawJson)
+            parsed.fold(
+                onSuccess = { payload ->
+                    repository.restoreFromBackupPayload(payload)
+                    setMonthlyBudget(payload.monthlyBudgetCents)
+                    onResult(
+                        true,
+                        "已還原 ${payload.accounts.size} 個帳戶、${payload.transactions.size} 筆紀錄與 ${payload.recurringRules.size} 筆固定收支"
+                    )
+                },
+                onFailure = { err ->
+                    onResult(false, "還原失敗：${err.message ?: "JSON 格式無效"}")
+                }
+            )
+        }
+    }
+
+    // --- Preferences & Categories ---
 
     fun isOnboardingCompleted(): Boolean = appPrefs.isOnboardingCompleted
 
@@ -308,6 +547,12 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
                 .map { group ->
                     val category = group.first().category
                     val sum = group.sumOf { it.transaction.amountCents }
+                    val budgetLabel = if (type == TransactionType.EXPENSE && category.monthlyBudgetCents > 0L) {
+                        val pct = ((sum.toDouble() / category.monthlyBudgetCents.toDouble()) * 100.0).toInt()
+                        " · 預算 $pct%"
+                    } else {
+                        ""
+                    }
                     ChartBreakdownItem(
                         id = category.id,
                         label = category.name,
@@ -315,7 +560,8 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
                         colorInt = category.colorInt,
                         amountCents = sum,
                         percentage = sum.toFloat() / total.toFloat(),
-                        subtitle = "${group.size} 筆"
+                        subtitle = "${group.size} 筆$budgetLabel",
+                        budgetCents = category.monthlyBudgetCents
                     )
                 }
                 .sortedByDescending { it.amountCents }
@@ -326,19 +572,18 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
             return accounts.map { account ->
                 val positiveVal = account.balanceCents.coerceAtLeast(0L)
                 val pct = if (positiveTotal > 0L) positiveVal.toFloat() / positiveTotal.toFloat() else 0f
-                val iconKey = when (account.type) {
-                    com.example.accountingprogram.data.AccountType.BANK -> "bank"
-                    com.example.accountingprogram.data.AccountType.CASH -> "cash"
-                    com.example.accountingprogram.data.AccountType.COINS -> "coins"
-                }
                 ChartBreakdownItem(
                     id = account.id,
                     label = account.name,
-                    iconKey = iconKey,
-                    colorInt = account.type.colorHex,
+                    iconKey = account.type.iconKey,
+                    colorInt = account.colorInt,
                     amountCents = account.balanceCents,
                     percentage = pct,
-                    subtitle = if (account.balanceCents < 0L) "負餘額（不計入正資產比例）" else Formatters.formatPercent(pct)
+                    subtitle = when {
+                        account.type.isLiability && account.balanceCents < 0L -> "信用卡待繳（負債）"
+                        account.balanceCents < 0L -> "負餘額（不計入正資產比例）"
+                        else -> Formatters.formatPercent(pct)
+                    }
                 )
             }
         }

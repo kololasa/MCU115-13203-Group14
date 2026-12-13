@@ -182,6 +182,9 @@ class TransactionAdapter(
             AccountType.BANK -> "銀行"
             AccountType.CASH -> "現金"
             AccountType.COINS -> "零錢"
+            AccountType.EWALLET -> "電支"
+            AccountType.CREDIT_CARD -> "信用卡"
+            AccountType.INVESTMENT -> "投資"
         }
     }
 
