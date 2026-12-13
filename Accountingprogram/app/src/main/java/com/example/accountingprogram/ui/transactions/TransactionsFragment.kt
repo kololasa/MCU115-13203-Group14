@@ -186,15 +186,10 @@ class TransactionsFragment : Fragment() {
         val isActive = binding.layoutSearchPanel.isVisible ||
             searchQuery.value.isNotBlank() ||
             activeFilter.value != ListFilter.ALL
-        val bgColor = ContextCompat.getColor(
-            ctx,
-            if (isActive) R.color.brand_primary_container else R.color.card_surface_subtle
-        )
         val iconColor = ContextCompat.getColor(
             ctx,
-            if (isActive) R.color.brand_primary else R.color.text_secondary
+            if (isActive) R.color.expense_color else R.color.brand_primary
         )
-        binding.btnSearch.backgroundTintList = ColorStateList.valueOf(bgColor)
         binding.btnSearch.imageTintList = ColorStateList.valueOf(iconColor)
     }
 
@@ -287,17 +282,20 @@ class TransactionsFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
+                    viewModel.accounts.collect { accounts ->
+                        val byType = accounts.associateBy { it.type }
+                        binding.tvMiniBank.text = Formatters.formatCurrency(byType[AccountType.BANK]?.balanceCents ?: 0L)
+                        binding.tvMiniCash.text = Formatters.formatCurrency(byType[AccountType.CASH]?.balanceCents ?: 0L)
+                        binding.tvMiniCoins.text = Formatters.formatCurrency(byType[AccountType.COINS]?.balanceCents ?: 0L)
+                    }
+                }
+                launch {
                     viewModel.reminderState.collect { reminder ->
                         val ctx = requireContext()
-                        val bgColor = ContextCompat.getColor(
-                            ctx,
-                            if (reminder.enabled) R.color.brand_primary_container else R.color.card_surface_subtle
-                        )
                         val iconColor = ContextCompat.getColor(
                             ctx,
-                            if (reminder.enabled) R.color.brand_primary else R.color.text_secondary
+                            if (reminder.enabled) R.color.income_color else R.color.brand_primary
                         )
-                        binding.btnReminder.backgroundTintList = ColorStateList.valueOf(bgColor)
                         binding.btnReminder.imageTintList = ColorStateList.valueOf(iconColor)
                     }
                 }
@@ -315,9 +313,9 @@ class TransactionsFragment : Fragment() {
                     ) { summary, budgetCents ->
                         summary to budgetCents
                     }.collect { (summary, budgetCents) ->
-                        binding.tvMonthlyExpense.text = Formatters.formatCurrency(summary.totalExpenseCents)
-                        binding.tvMonthlyIncome.text = Formatters.formatCurrency(summary.totalIncomeCents)
-                        binding.tvMonthlyNet.text = Formatters.formatCurrency(summary.netCents)
+                        binding.tvMonthlyExpense.text = "${Formatters.formatCurrency(summary.totalExpenseCents)} ↓"
+                        binding.tvMonthlyIncome.text = "${Formatters.formatCurrency(summary.totalIncomeCents)} ↑"
+                        binding.tvMonthlyNet.text = Formatters.formatCurrency(summary.netCents, showPlusSign = true)
                         binding.tvTxCount.text = "共 ${summary.transactionCount} 筆"
                         val netColor = when {
                             summary.netCents < 0L -> R.color.expense_color

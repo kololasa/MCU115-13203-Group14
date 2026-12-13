@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.accountingprogram.R
+import com.example.accountingprogram.data.AccountType
 import com.example.accountingprogram.data.TransactionType
 import com.example.accountingprogram.data.TransactionWithDetails
 import com.example.accountingprogram.databinding.ItemTransactionBinding
@@ -17,15 +18,22 @@ import com.example.accountingprogram.databinding.ItemTransactionDateHeaderBindin
 import com.example.accountingprogram.util.CategoryIconCatalog
 import com.example.accountingprogram.util.Formatters
 
+enum class GroupPosition {
+    SINGLE,
+    TOP,
+    MIDDLE,
+    BOTTOM
+}
+
 sealed class TransactionListItem {
     data class DateHeader(
         val dayKey: String,
-        val title: String,
-        val subtotalText: String
+        val summaryLine: String
     ) : TransactionListItem()
 
     data class Entry(
-        val detail: TransactionWithDetails
+        val detail: TransactionWithDetails,
+        val position: GroupPosition
     ) : TransactionListItem()
 }
 
@@ -50,28 +58,26 @@ class TransactionAdapter(
         for ((dayKey, list) in byDay) {
             var dayExpense = 0L
             var dayIncome = 0L
-            var transferCount = 0
             for (tx in list) {
                 when (tx.transaction.type) {
                     TransactionType.EXPENSE -> dayExpense += tx.transaction.amountCents
                     TransactionType.INCOME -> dayIncome += tx.transaction.amountCents
-                    TransactionType.TRANSFER -> transferCount++
+                    TransactionType.TRANSFER -> Unit
                 }
             }
-            val parts = mutableListOf<String>()
-            if (dayExpense > 0L) parts.add("支 ${Formatters.formatCurrency(dayExpense)}")
-            if (dayIncome > 0L) parts.add("收 ${Formatters.formatCurrency(dayIncome)}")
-            if (parts.isEmpty() && transferCount > 0) parts.add("轉帳 $transferCount 筆")
+            val dayTitle = Formatters.formatDayHeader(list.first().transaction.timestampMillis)
+            val summaryLine = "$dayTitle · 支出 ${Formatters.formatCurrency(dayExpense)} · 收入 ${Formatters.formatCurrency(dayIncome)}"
 
-            grouped.add(
-                TransactionListItem.DateHeader(
-                    dayKey = dayKey,
-                    title = Formatters.formatDayHeader(list.first().transaction.timestampMillis),
-                    subtotalText = parts.joinToString("  ·  ")
-                )
-            )
-            for (tx in list) {
-                grouped.add(TransactionListItem.Entry(tx))
+            grouped.add(TransactionListItem.DateHeader(dayKey, summaryLine))
+
+            list.forEachIndexed { idx, tx ->
+                val pos = when {
+                    list.size == 1 -> GroupPosition.SINGLE
+                    idx == 0 -> GroupPosition.TOP
+                    idx == list.lastIndex -> GroupPosition.BOTTOM
+                    else -> GroupPosition.MIDDLE
+                }
+                grouped.add(TransactionListItem.Entry(tx, pos))
             }
         }
         submitList(grouped)
@@ -98,7 +104,7 @@ class TransactionAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val item = getItem(position)) {
             is TransactionListItem.DateHeader -> (holder as HeaderViewHolder).bind(item)
-            is TransactionListItem.Entry -> (holder as EntryViewHolder).bind(item.detail)
+            is TransactionListItem.Entry -> (holder as EntryViewHolder).bind(item.detail, item.position)
         }
     }
 
@@ -106,8 +112,7 @@ class TransactionAdapter(
         private val binding: ItemTransactionDateHeaderBinding
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: TransactionListItem.DateHeader) {
-            binding.tvDayTitle.text = item.title
-            binding.tvDaySubtotal.text = item.subtotalText
+            binding.tvDaySummary.text = item.summaryLine
         }
     }
 
@@ -116,28 +121,44 @@ class TransactionAdapter(
         private val onItemClick: (TransactionWithDetails) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(item: TransactionWithDetails) {
+        fun bind(item: TransactionWithDetails, groupPosition: GroupPosition) {
             val ctx = binding.root.context
             val tx = item.transaction
             val category = item.category
             val account = item.account
 
-            // Soft Japanese pastel halo behind tinted icon
-            val softBg = ColorUtils.setAlphaComponent(category.colorInt, 38)
-            binding.iconBg.backgroundTintList = ColorStateList.valueOf(softBg)
-            binding.ivCategoryIcon.setImageResource(CategoryIconCatalog.iconResForKey(category.iconKey))
-            binding.ivCategoryIcon.imageTintList = ColorStateList.valueOf(category.colorInt)
+            val bgRes = when (groupPosition) {
+                GroupPosition.SINGLE -> R.drawable.bg_card_group_single
+                GroupPosition.TOP -> R.drawable.bg_card_group_top
+                GroupPosition.MIDDLE -> R.drawable.bg_card_group_mid
+                GroupPosition.BOTTOM -> R.drawable.bg_card_group_bottom
+            }
+            binding.rowCardContainer.setBackgroundResource(bgRes)
+            binding.rowInnerDivider.isVisible =
+                groupPosition == GroupPosition.TOP || groupPosition == GroupPosition.MIDDLE
 
-            binding.tvCategoryName.text = category.name
-            binding.tvAccountBadge.text = if (tx.type == TransactionType.TRANSFER && item.toAccount != null) {
-                "${account.name} → ${item.toAccount.name}"
+            // Semantic tinted circular badge matching Mockup 1
+            val semanticAccent = when (tx.type) {
+                TransactionType.EXPENSE -> ContextCompat.getColor(ctx, R.color.expense_color)
+                TransactionType.INCOME -> ContextCompat.getColor(ctx, R.color.income_color)
+                TransactionType.TRANSFER -> ContextCompat.getColor(ctx, R.color.account_bank)
+            }
+            val softHalo = ColorUtils.setAlphaComponent(semanticAccent, 30)
+            binding.iconBg.backgroundTintList = ColorStateList.valueOf(softHalo)
+            binding.ivCategoryIcon.setImageResource(CategoryIconCatalog.iconResForKey(category.iconKey))
+            binding.ivCategoryIcon.imageTintList = ColorStateList.valueOf(semanticAccent)
+
+            binding.tvPrimaryTitle.text = if (tx.note.isNotBlank()) {
+                "${category.name} - ${tx.note}"
             } else {
-                account.name
+                category.name
             }
 
-            val hasNote = tx.note.isNotBlank()
-            binding.tvNote.isVisible = hasNote
-            binding.tvNote.text = tx.note
+            binding.tvAccountSubtitle.text = if (tx.type == TransactionType.TRANSFER && item.toAccount != null) {
+                "${shortAccountName(account.type)} → ${shortAccountName(item.toAccount.type)}"
+            } else {
+                shortAccountName(account.type)
+            }
 
             when (tx.type) {
                 TransactionType.EXPENSE -> {
@@ -155,6 +176,12 @@ class TransactionAdapter(
             }
 
             binding.root.setOnClickListener { onItemClick(item) }
+        }
+
+        private fun shortAccountName(type: AccountType): String = when (type) {
+            AccountType.BANK -> "銀行"
+            AccountType.CASH -> "現金"
+            AccountType.COINS -> "零錢"
         }
     }
 

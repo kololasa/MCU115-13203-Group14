@@ -1,11 +1,16 @@
 package com.example.accountingprogram
 
+import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.os.Bundle
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
@@ -25,6 +30,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var viewModel: AccountingViewModel
+    private var currentTabTag: String = TAG_TRANSACTIONS
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppPreferences(this).applySavedTheme()
@@ -38,6 +44,7 @@ class MainActivity : AppCompatActivity() {
         viewModel = ViewModelProvider(this)[AccountingViewModel::class.java]
         ReminderScheduler.ensureNotificationChannel(this)
 
+        val baseDockBottomPad = binding.bottomDock.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { _, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             binding.fragmentContainer.updatePadding(
@@ -45,13 +52,15 @@ class MainActivity : AppCompatActivity() {
                 top = systemBars.top,
                 right = systemBars.right
             )
-            binding.bottomNav.updatePadding(
+            binding.bottomDock.updatePadding(
                 left = systemBars.left,
                 right = systemBars.right,
-                bottom = systemBars.bottom
+                bottom = baseDockBottomPad + systemBars.bottom
             )
             insets
         }
+
+        currentTabTag = savedInstanceState?.getString(KEY_ACTIVE_TAB) ?: TAG_TRANSACTIONS
 
         if (savedInstanceState == null) {
             switchTab(TAG_TRANSACTIONS) { TransactionsFragment() }
@@ -65,35 +74,20 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
-        } else {
-            val isSettingsSelected = binding.bottomNav.selectedItemId == R.id.nav_settings
-            binding.fabQuickAdd.isVisible = !isSettingsSelected
         }
+        updateDockSelection(currentTabTag)
 
-        binding.bottomNav.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.nav_transactions -> {
-                    switchTab(TAG_TRANSACTIONS) { TransactionsFragment() }
-                    binding.fabQuickAdd.isVisible = true
-                    true
-                }
-                R.id.nav_accounts -> {
-                    switchTab(TAG_ACCOUNTS) { AccountsFragment() }
-                    binding.fabQuickAdd.isVisible = true
-                    true
-                }
-                R.id.nav_charts -> {
-                    switchTab(TAG_CHARTS) { ChartsFragment() }
-                    binding.fabQuickAdd.isVisible = true
-                    true
-                }
-                R.id.nav_settings -> {
-                    switchTab(TAG_SETTINGS) { SettingsFragment() }
-                    binding.fabQuickAdd.isVisible = false
-                    true
-                }
-                else -> false
-            }
+        binding.navTabTransactions.setOnClickListener {
+            switchTab(TAG_TRANSACTIONS) { TransactionsFragment() }
+        }
+        binding.navTabAccounts.setOnClickListener {
+            switchTab(TAG_ACCOUNTS) { AccountsFragment() }
+        }
+        binding.navTabCharts.setOnClickListener {
+            switchTab(TAG_CHARTS) { ChartsFragment() }
+        }
+        binding.navTabSettings.setOnClickListener {
+            switchTab(TAG_SETTINGS) { SettingsFragment() }
         }
 
         binding.fabQuickAdd.setOnClickListener {
@@ -104,7 +98,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_ACTIVE_TAB, currentTabTag)
+    }
+
     private fun switchTab(tag: String, factory: () -> Fragment) {
+        currentTabTag = tag
+        updateDockSelection(tag)
+
         val fm = supportFragmentManager
         val transaction = fm.beginTransaction()
 
@@ -123,7 +125,46 @@ class MainActivity : AppCompatActivity() {
         transaction.commit()
     }
 
+    private fun updateDockSelection(activeTag: String) {
+        val activeColor = ContextCompat.getColor(this, R.color.brand_primary)
+        val inactiveColor = ContextCompat.getColor(this, R.color.text_secondary)
+
+        fun styleTab(icon: ImageView, label: TextView, dot: View, isActive: Boolean) {
+            val color = if (isActive) activeColor else inactiveColor
+            icon.imageTintList = ColorStateList.valueOf(color)
+            label.setTextColor(color)
+            label.setTypeface(null, if (isActive) Typeface.BOLD else Typeface.NORMAL)
+            dot.visibility = if (isActive) View.VISIBLE else View.INVISIBLE
+        }
+
+        styleTab(
+            binding.ivTabTransactions,
+            binding.tvTabTransactions,
+            binding.dotTabTransactions,
+            activeTag == TAG_TRANSACTIONS
+        )
+        styleTab(
+            binding.ivTabAccounts,
+            binding.tvTabAccounts,
+            binding.dotTabAccounts,
+            activeTag == TAG_ACCOUNTS
+        )
+        styleTab(
+            binding.ivTabCharts,
+            binding.tvTabCharts,
+            binding.dotTabCharts,
+            activeTag == TAG_CHARTS
+        )
+        styleTab(
+            binding.ivTabSettings,
+            binding.tvTabSettings,
+            binding.dotTabSettings,
+            activeTag == TAG_SETTINGS
+        )
+    }
+
     companion object {
+        private const val KEY_ACTIVE_TAB = "active_tab"
         private const val TAG_TRANSACTIONS = "tab_transactions"
         private const val TAG_ACCOUNTS = "tab_accounts"
         private const val TAG_CHARTS = "tab_charts"

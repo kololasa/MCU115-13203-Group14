@@ -7,101 +7,118 @@
     android:background="@color/app_background"
     android:orientation="vertical">
 
-    <!-- Cozy Cream Header with Pill Month Switcher + Search + Bell -->
+    <!-- Brand Top Bar: Muntjac Mascot + 山羌記帳 + Search + Bell -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="18dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="6dp">
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_pill_oatmeal"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="4dp">
+        <ImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/ic_muntjac_logo" />
 
-            <ImageButton
-                android:id="@+id/btn_prev_month"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="上個月"
-                android:src="@drawable/ic_chevron_left"
-                app:tint="@color/text_primary" />
-
-            <TextView
-                android:id="@+id/tv_year_month"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="4dp"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                tools:text="2026年 12月" />
-
-            <ImageButton
-                android:id="@+id/btn_next_month"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="下個月"
-                android:src="@drawable/ic_chevron_right"
-                app:tint="@color/text_primary" />
-        </LinearLayout>
-
-        <View
+        <TextView
             android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:letterSpacing="0.04"
+            android:text="@string/app_name"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btn_search"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/search_button_desc"
+            android:padding="7dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_search"
+            app:tint="@color/brand_primary" />
+
+        <ImageButton
+            android:id="@+id/btn_reminder"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/reminder_settings_title"
+            android:padding="7dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_notifications"
+            app:tint="@color/brand_primary" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider_color" />
+
+    <!-- Centered Month Switcher -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="4dp">
+
+        <ImageButton
+            android:id="@+id/btn_prev_month"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="上個月"
+            android:src="@drawable/ic_chevron_left"
+            app:tint="@color/text_primary" />
+
+        <TextView
+            android:id="@+id/tv_year_month"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="4dp"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            tools:text="2026年 12月" />
+
+        <ImageButton
+            android:id="@+id/btn_next_month"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="下個月"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="@color/text_primary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_today"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="6dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minWidth="0dp"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="10dp"
             android:text="@string/today"
             android:textColor="@color/brand_on_primary_container"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             app:backgroundTint="@color/brand_primary_container"
-            app:cornerRadius="18dp" />
-
-        <ImageButton
-            android:id="@+id/btn_search"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_circle_icon"
-            android:backgroundTint="@color/card_surface_subtle"
-            android:contentDescription="@string/search_button_desc"
-            android:padding="9dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_search"
-            app:tint="@color/text_secondary" />
-
-        <ImageButton
-            android:id="@+id/btn_reminder"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_circle_icon"
-            android:backgroundTint="@color/card_surface_subtle"
-            android:contentDescription="@string/reminder_settings_title"
-            android:padding="9dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_notifications"
-            app:tint="@color/text_secondary" />
+            app:cornerRadius="15dp" />
     </LinearLayout>
 
     <!-- Collapsible Search & Filter Panel -->
@@ -113,20 +130,19 @@
         android:paddingHorizontal="18dp"
         android:paddingTop="4dp"
         android:paddingBottom="4dp"
-        android:visibility="gone"
-        tools:visibility="visible">
+        android:visibility="gone">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="42dp"
+            android:layout_height="40dp"
             android:background="@drawable/bg_note_input"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="12dp">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_search"
                 app:tint="@color/text_hint" />
@@ -163,11 +179,10 @@
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:scrollbars="none">
 
             <LinearLayout
-                android:id="@+id/container_filter_pills"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
@@ -190,7 +205,7 @@
                     android:background="@drawable/bg_pill_oatmeal"
                     android:gravity="center"
                     android:paddingHorizontal="12dp"
-                    android:text="銀行存款"
+                    android:text="銀行"
                     android:textSize="12sp" />
 
                 <TextView
@@ -201,7 +216,7 @@
                     android:background="@drawable/bg_pill_oatmeal"
                     android:gravity="center"
                     android:paddingHorizontal="12dp"
-                    android:text="實體現金"
+                    android:text="現金"
                     android:textSize="12sp" />
 
                 <TextView
@@ -251,16 +266,16 @@
         </HorizontalScrollView>
     </LinearLayout>
 
-    <!-- Warm Cream Monthly Summary + Budget Hero Card -->
+    <!-- Mockup 1 Hero Summary Card (Balance + Income/Expense + 3 Mini Account Pills + Budget) -->
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="18dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="6dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="4dp"
         app:cardBackgroundColor="@color/card_surface"
-        app:cardCornerRadius="24dp"
-        app:cardElevation="1dp"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="2dp"
         app:strokeColor="@color/divider_color"
         app:strokeWidth="1dp">
 
@@ -268,96 +283,50 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:paddingHorizontal="14dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="12dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <!-- Centered Balance -->
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/monthly_net"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/tv_tx_count"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_badge_soft"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="3dp"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
-                    tools:text="共 12 筆" />
-            </LinearLayout>
+                android:layout_gravity="center_horizontal"
+                android:text="本月結餘 (Balance)"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/tv_monthly_net"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/text_primary"
-                android:textSize="28sp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/income_color"
+                android:textSize="30sp"
                 android:textStyle="bold"
-                tools:text="NT$32,550" />
+                tools:text="+$12,450" />
 
-            <!-- Soft Tinted Expense & Income Tiles -->
+            <!-- Two-Column Income & Expense -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="10dp"
                 android:baselineAligned="false"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_summary_expense"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="14dp"
-                    android:paddingVertical="10dp">
+                    android:gravity="center"
+                    android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/monthly_expense"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/tv_monthly_expense"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:textColor="@color/expense_color"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        tools:text="NT$12,450" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_summary_income"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="14dp"
-                    android:paddingVertical="10dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/monthly_income"
+                        android:text="總收入 (Income)"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
 
@@ -369,23 +338,197 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textColor="@color/income_color"
-                        android:textSize="16sp"
+                        android:textSize="17sp"
                         android:textStyle="bold"
-                        tools:text="NT$45,000" />
+                        tools:text="$34,200 ↑" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="32dp"
+                    android:background="@color/divider_color" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="總支出 (Expense)"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tv_monthly_expense"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/expense_color"
+                        android:textSize="17sp"
+                        android:textStyle="bold"
+                        tools:text="$21,750 ↓" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Monthly Budget Progress Block (clickable to set/edit budget) -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:background="@color/divider_color" />
+
+            <!-- 3 Mini Live Account Pills (Mockup 1 signature strip) -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- Bank Mini Pill -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_account_mini_pill"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="3dp">
+
+                        <ImageView
+                            android:layout_width="13dp"
+                            android:layout_height="13dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_account_bank"
+                            app:tint="@color/brand_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="銀行"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_mini_bank"
+                            android:layout_width="wrap_content"
+                            android:layout_height="22dp"
+                            android:layout_marginStart="5dp"
+                            android:background="@drawable/bg_account_mini_badge"
+                            android:gravity="center"
+                            android:paddingHorizontal="7dp"
+                            android:textColor="@color/brand_on_primary"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            tools:text="$48,200" />
+                    </LinearLayout>
+
+                    <!-- Cash Mini Pill -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_account_mini_pill"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="3dp">
+
+                        <ImageView
+                            android:layout_width="13dp"
+                            android:layout_height="13dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_account_cash"
+                            app:tint="@color/brand_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="現金"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_mini_cash"
+                            android:layout_width="wrap_content"
+                            android:layout_height="22dp"
+                            android:layout_marginStart="5dp"
+                            android:background="@drawable/bg_account_mini_badge"
+                            android:gravity="center"
+                            android:paddingHorizontal="7dp"
+                            android:textColor="@color/brand_on_primary"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            tools:text="$3,500" />
+                    </LinearLayout>
+
+                    <!-- Coins Mini Pill -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_account_mini_pill"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="3dp">
+
+                        <ImageView
+                            android:layout_width="13dp"
+                            android:layout_height="13dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_account_coins"
+                            app:tint="@color/brand_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="零錢"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_mini_coins"
+                            android:layout_width="wrap_content"
+                            android:layout_height="22dp"
+                            android:layout_marginStart="5dp"
+                            android:background="@drawable/bg_account_mini_badge"
+                            android:gravity="center"
+                            android:paddingHorizontal="7dp"
+                            android:textColor="@color/brand_on_primary"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            tools:text="$640" />
+                    </LinearLayout>
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <!-- Compact Clickable Monthly Budget Bar -->
             <LinearLayout
                 android:id="@+id/layout_budget_block"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:orientation="vertical"
-                android:paddingTop="4dp">
+                android:orientation="vertical">
 
                 <LinearLayout
                     android:id="@+id/layout_budget_unset"
@@ -400,14 +543,14 @@
                         android:layout_weight="1"
                         android:text="@string/budget_not_set"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="11sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_badge_soft"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="2dp"
                         android:text="@string/budget_set_prompt"
                         android:textColor="@color/brand_primary"
                         android:textSize="11sp"
@@ -419,8 +562,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:visibility="gone"
-                    tools:visibility="visible">
+                    android:visibility="gone">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -434,35 +576,62 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
-                            tools:text="月預算 NT$15,000" />
+                            android:textSize="11sp"
+                            tools:text="月預算 $15,000" />
 
                         <TextView
                             android:id="@+id/tv_budget_status"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/income_color"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
                             android:textStyle="bold"
-                            tools:text="剩餘 NT$2,550 (83%)" />
+                            tools:text="剩餘 $2,550 (83%)" />
                     </LinearLayout>
 
                     <com.google.android.material.progressindicator.LinearProgressIndicator
                         android:id="@+id/progress_budget"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="5dp"
                         android:max="1000"
                         app:trackColor="@color/card_surface_subtle"
                         app:trackCornerRadius="4dp"
-                        app:trackThickness="7dp"
-                        tools:progress="620" />
+                        app:trackThickness="6dp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Daily Grouped Transaction List & Empty State -->
+    <!-- Section Header: 收支明細 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="2dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="收支明細"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_tx_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            tools:text="共 12 筆" />
+    </LinearLayout>
+
+    <!-- Unified Daily Cards Transaction List & Empty State -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -473,9 +642,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingHorizontal="18dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="104dp"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="36dp"
             tools:listitem="@layout/item_transaction" />
 
         <LinearLayout
@@ -487,26 +655,18 @@
             android:padding="36dp"
             android:visibility="gone">
 
-            <FrameLayout
-                android:layout_width="76dp"
-                android:layout_height="76dp"
-                android:background="@drawable/bg_circle_icon"
-                android:backgroundTint="@color/card_surface_subtle">
-
-                <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_nav_transactions"
-                    app:tint="@color/brand_primary" />
-            </FrameLayout>
+            <ImageView
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:alpha="0.85"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_muntjac_logo" />
 
             <TextView
                 android:id="@+id/tv_empty_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="14dp"
                 android:text="@string/empty_transactions_title"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -518,7 +678,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:gravity="center"
-                android:text="@string/empty_transactions_subtitle"
+                android:text="點擊下方中央「＋」開始記錄收支"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>

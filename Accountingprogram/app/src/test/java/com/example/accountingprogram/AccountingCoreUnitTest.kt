@@ -110,10 +110,10 @@ class AccountingCoreUnitTest {
 
     @Test
     fun formatters_formatAndParseCurrencyAccurately() {
-        assertEquals("NT$1,250", Formatters.formatCurrency(125_000L))
-        assertEquals("NT$12.5", Formatters.formatCurrency(1_250L))
-        assertEquals("-NT$80", Formatters.formatCurrency(-8_000L))
-        assertEquals("+NT$500", Formatters.formatCurrency(50_000L, showPlusSign = true))
+        assertEquals("$1,250", Formatters.formatCurrency(125_000L))
+        assertEquals("$12.5", Formatters.formatCurrency(1_250L))
+        assertEquals("-$80", Formatters.formatCurrency(-8_000L))
+        assertEquals("+$500", Formatters.formatCurrency(50_000L, showPlusSign = true))
 
         assertEquals(125_050L, Formatters.parseCurrencyToCents("1,250.5"))
         assertEquals(-5000L, Formatters.parseCurrencyToCents("-50"))

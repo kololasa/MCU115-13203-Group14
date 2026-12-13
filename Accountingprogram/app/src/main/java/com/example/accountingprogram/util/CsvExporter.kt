@@ -46,7 +46,7 @@ object CsvExporter {
 
     fun suggestedFileName(nowMillis: Long = System.currentTimeMillis()): String {
         val dateStr = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(nowMillis))
-        return "簡單記帳_$dateStr.csv"
+        return "山羌記帳_$dateStr.csv"
     }
 
     internal fun escapeCsvField(raw: String): String {

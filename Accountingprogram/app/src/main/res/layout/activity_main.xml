@@ -6,6 +6,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/app_background"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     tools:context=".MainActivity">
 
     <androidx.fragment.app.FragmentContainerView
@@ -17,46 +19,209 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/fab_quick_add"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="18dp"
-        android:layout_marginBottom="18dp"
-        android:letterSpacing="0.03"
-        android:text="@string/quick_add"
-        android:textColor="@color/brand_on_primary"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        app:backgroundTint="@color/brand_primary"
-        app:elevation="5dp"
-        app:icon="@drawable/ic_add"
-        app:iconTint="@color/brand_on_primary"
-        app:layout_constraintBottom_toTopOf="@id/nav_divider"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
-
     <View
         android:id="@+id/nav_divider"
         android:layout_width="0dp"
         android:layout_height="1dp"
         android:background="@color/divider_color"
-        app:layout_constraintBottom_toTopOf="@id/bottom_nav"
+        app:layout_constraintBottom_toTopOf="@id/bottom_dock"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottom_nav"
+    <!-- Custom 4-Tab Dock with Center Space for Protruding Chestnut + Button -->
+    <LinearLayout
+        android:id="@+id/bottom_dock"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="@color/card_surface"
-        app:elevation="0dp"
-        app:itemIconTint="@color/text_primary"
-        app:itemTextColor="@color/text_primary"
-        app:labelVisibilityMode="labeled"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <!-- Tab 1: 明細 -->
+        <LinearLayout
+            android:id="@+id/nav_tab_transactions"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/iv_tab_transactions"
+                android:layout_width="23dp"
+                android:layout_height="23dp"
+                android:contentDescription="@string/nav_transactions"
+                android:src="@drawable/ic_nav_transactions"
+                app:tint="@color/brand_primary" />
+
+            <TextView
+                android:id="@+id/tv_tab_transactions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/nav_transactions"
+                android:textColor="@color/brand_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <View
+                android:id="@+id/dot_tab_transactions"
+                android:layout_width="4dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="2dp"
+                android:background="@drawable/bg_circle_icon"
+                android:backgroundTint="@color/brand_primary" />
+        </LinearLayout>
+
+        <!-- Tab 2: 資產 -->
+        <LinearLayout
+            android:id="@+id/nav_tab_accounts"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/iv_tab_accounts"
+                android:layout_width="23dp"
+                android:layout_height="23dp"
+                android:contentDescription="@string/nav_accounts"
+                android:src="@drawable/ic_nav_accounts"
+                app:tint="@color/text_secondary" />
+
+            <TextView
+                android:id="@+id/tv_tab_accounts"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/nav_accounts"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <View
+                android:id="@+id/dot_tab_accounts"
+                android:layout_width="4dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="2dp"
+                android:background="@drawable/bg_circle_icon"
+                android:backgroundTint="@color/brand_primary"
+                android:visibility="invisible" />
+        </LinearLayout>
+
+        <!-- Center Spacer for Floating Chestnut + Button -->
+        <Space
+            android:layout_width="74dp"
+            android:layout_height="1dp" />
+
+        <!-- Tab 3: 統計 -->
+        <LinearLayout
+            android:id="@+id/nav_tab_charts"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/iv_tab_charts"
+                android:layout_width="23dp"
+                android:layout_height="23dp"
+                android:contentDescription="@string/nav_charts"
+                android:src="@drawable/ic_nav_charts"
+                app:tint="@color/text_secondary" />
+
+            <TextView
+                android:id="@+id/tv_tab_charts"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/nav_charts"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <View
+                android:id="@+id/dot_tab_charts"
+                android:layout_width="4dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="2dp"
+                android:background="@drawable/bg_circle_icon"
+                android:backgroundTint="@color/brand_primary"
+                android:visibility="invisible" />
+        </LinearLayout>
+
+        <!-- Tab 4: 設定 -->
+        <LinearLayout
+            android:id="@+id/nav_tab_settings"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/iv_tab_settings"
+                android:layout_width="23dp"
+                android:layout_height="23dp"
+                android:contentDescription="@string/nav_settings"
+                android:src="@drawable/ic_nav_settings"
+                app:tint="@color/text_secondary" />
+
+            <TextView
+                android:id="@+id/tv_tab_settings"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/nav_settings"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <View
+                android:id="@+id/dot_tab_settings"
+                android:layout_width="4dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="2dp"
+                android:background="@drawable/bg_circle_icon"
+                android:backgroundTint="@color/brand_primary"
+                android:visibility="invisible" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Centered Protruding Chestnut + Quick Add FAB (Mockup 1) -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fab_quick_add"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/quick_add"
+        android:src="@drawable/ic_add"
+        app:backgroundTint="@color/brand_primary"
+        app:elevation="6dp"
+        app:fabCustomSize="58dp"
+        app:layout_constraintBottom_toTopOf="@id/nav_divider"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:menu="@menu/bottom_nav_menu" />
+        app:layout_constraintTop_toTopOf="@id/nav_divider"
+        app:layout_constraintVertical_bias="0.25"
+        app:maxImageSize="28dp"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
+        app:tint="@color/brand_on_primary" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

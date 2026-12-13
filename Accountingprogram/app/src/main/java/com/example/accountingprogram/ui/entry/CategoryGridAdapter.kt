@@ -1,12 +1,10 @@
 package com.example.accountingprogram.ui.entry
 
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
 import com.example.accountingprogram.R
 import com.example.accountingprogram.data.CategoryEntity
@@ -65,22 +63,23 @@ class CategoryGridAdapter(
             onClick: () -> Unit
         ) {
             val ctx = binding.root.context
+            val brandBrown = ContextCompat.getColor(ctx, R.color.brand_primary)
+            val textPrimary = ContextCompat.getColor(ctx, R.color.text_primary)
+            val textSecondary = ContextCompat.getColor(ctx, R.color.text_secondary)
+
             binding.tvName.text = category.name
             binding.ivIcon.setImageResource(CategoryIconCatalog.iconResForKey(category.iconKey))
-            binding.flRing.background = null
 
             if (isSelected) {
-                // Selected: vibrant Morandi circle + crisp white icon + bold text
-                binding.iconBg.backgroundTintList = ColorStateList.valueOf(category.colorInt)
-                binding.ivIcon.imageTintList = ColorStateList.valueOf(Color.WHITE)
-                binding.tvName.setTextColor(category.colorInt)
+                // Mockup 2: rounded warm square with chestnut border
+                binding.rootItem.setBackgroundResource(R.drawable.bg_category_selected_box)
+                binding.ivIcon.imageTintList = ColorStateList.valueOf(brandBrown)
+                binding.tvName.setTextColor(textPrimary)
                 binding.tvName.setTypeface(null, Typeface.BOLD)
             } else {
-                // Unselected: gentle pastel halo + colored icon (clean Japanese notebook feel)
-                val softBg = ColorUtils.setAlphaComponent(category.colorInt, 34)
-                binding.iconBg.backgroundTintList = ColorStateList.valueOf(softBg)
-                binding.ivIcon.imageTintList = ColorStateList.valueOf(category.colorInt)
-                binding.tvName.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+                binding.rootItem.setBackgroundResource(0)
+                binding.ivIcon.imageTintList = ColorStateList.valueOf(brandBrown)
+                binding.tvName.setTextColor(textSecondary)
                 binding.tvName.setTypeface(null, Typeface.NORMAL)
             }
 
@@ -92,10 +91,7 @@ class CategoryGridAdapter(
             binding.tvName.text = ctx.getString(R.string.add_custom_category)
             binding.tvName.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
             binding.tvName.setTypeface(null, Typeface.NORMAL)
-            binding.flRing.background = null
-            binding.iconBg.backgroundTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(ctx, R.color.card_surface_subtle)
-            )
+            binding.rootItem.setBackgroundResource(0)
             binding.ivIcon.setImageResource(R.drawable.ic_add)
             binding.ivIcon.imageTintList = ColorStateList.valueOf(
                 ContextCompat.getColor(ctx, R.color.brand_primary)

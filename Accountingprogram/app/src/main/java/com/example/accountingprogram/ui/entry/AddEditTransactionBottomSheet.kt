@@ -73,10 +73,11 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         setStyle(STYLE_NORMAL, R.style.Theme_Accounting_FullScreenDialog)
         arguments?.let { args ->
             editingTransactionId = args.getLong(ARG_TX_ID, NO_ID)
+            val initialTypeName = args.getString(ARG_TYPE)
+            if (initialTypeName != null) {
+                selectedType = TransactionType.valueOf(initialTypeName)
+            }
             if (editingTransactionId != NO_ID) {
-                selectedType = TransactionType.valueOf(
-                    args.getString(ARG_TYPE, TransactionType.EXPENSE.name)
-                )
                 selectedAccountId = args.getLong(ARG_ACCOUNT_ID, AccountType.CASH.defaultId)
                 val toId = args.getLong(ARG_TO_ACCOUNT_ID, NO_ID)
                 selectedToAccountId = if (toId != NO_ID) {
@@ -87,6 +88,9 @@ class AddEditTransactionBottomSheet : DialogFragment() {
                 selectedCategoryId = args.getLong(ARG_CATEGORY_ID, NO_ID)
                 selectedTimestampMillis = args.getLong(ARG_TIMESTAMP, System.currentTimeMillis())
                 calculator.setInitialAmountCents(args.getLong(ARG_AMOUNT_CENTS, 0L))
+            } else if (selectedType == TransactionType.TRANSFER) {
+                selectedAccountId = AccountType.BANK.defaultId
+                selectedToAccountId = AccountType.CASH.defaultId
             }
         }
     }
@@ -148,7 +152,9 @@ class AddEditTransactionBottomSheet : DialogFragment() {
 
     private fun setupHeaderAndInputs() {
         val isEditing = editingTransactionId != NO_ID
-        binding.btnDeleteTx.visibility = if (isEditing) View.VISIBLE else View.INVISIBLE
+        binding.btnDeleteTx.isVisible = isEditing
+        binding.btnClose.isVisible = !isEditing
+        binding.btnBack.setOnClickListener { dismiss() }
         binding.btnClose.setOnClickListener { dismiss() }
 
         if (isEditing) {
@@ -223,29 +229,42 @@ class AddEditTransactionBottomSheet : DialogFragment() {
 
     private fun refreshModeLayout() {
         val isTransfer = selectedType == TransactionType.TRANSFER
-        binding.rvCategories.isVisible = !isTransfer
+        binding.layoutCategorySection.isVisible = !isTransfer
         binding.layoutTransferPanel.isVisible = isTransfer
         binding.groupSingleAccountPills.isVisible = !isTransfer
 
-        if (isTransfer) {
-            val transferCat = AccountingRepository.transferCategory()
-            updateSelectedCategoryHeader(transferCat)
+        binding.tvAccountSectionLabel.text = if (selectedType == TransactionType.INCOME) {
+            "入帳帳戶"
         } else {
+            "扣款帳戶"
+        }
+
+        if (!isTransfer) {
             updateCategoryListForCurrentType()
         }
     }
 
     private fun refreshTypeTabs() {
         val ctx = requireContext()
-        val inactiveColor = ContextCompat.getColor(ctx, R.color.text_secondary)
+        val inactiveText = ContextCompat.getColor(ctx, R.color.text_secondary)
         val expenseColor = ContextCompat.getColor(ctx, R.color.expense_color)
         val incomeColor = ContextCompat.getColor(ctx, R.color.income_color)
-        val transferColor = ContextCompat.getColor(ctx, R.color.account_bank)
+        val transferColor = ContextCompat.getColor(ctx, R.color.brand_primary)
+        val radius = 22f * resources.displayMetrics.density
 
-        fun styleTab(tab: TextView, active: Boolean, activeColor: Int) {
-            tab.setBackgroundResource(if (active) R.drawable.bg_pill_card_active else 0)
-            tab.setTextColor(if (active) activeColor else inactiveColor)
-            tab.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+        fun styleTab(tab: TextView, active: Boolean, activeBgColor: Int) {
+            if (active) {
+                tab.background = GradientDrawable().apply {
+                    cornerRadius = radius
+                    setColor(activeBgColor)
+                }
+                tab.setTextColor(Color.WHITE)
+                tab.setTypeface(null, Typeface.BOLD)
+            } else {
+                tab.background = null
+                tab.setTextColor(inactiveText)
+                tab.setTypeface(null, Typeface.NORMAL)
+            }
         }
 
         styleTab(binding.tabTypeExpense, selectedType == TransactionType.EXPENSE, expenseColor)
@@ -282,36 +301,31 @@ class AddEditTransactionBottomSheet : DialogFragment() {
 
     private fun refreshAccountPills() {
         val ctx = requireContext()
-        val inactiveBg = ContextCompat.getColor(ctx, R.color.card_surface_subtle)
+        val activeText = ContextCompat.getColor(ctx, R.color.text_primary)
         val inactiveText = ContextCompat.getColor(ctx, R.color.text_secondary)
-        val bankColor = ContextCompat.getColor(ctx, R.color.account_bank)
-        val cashColor = ContextCompat.getColor(ctx, R.color.account_cash)
-        val coinsColor = ContextCompat.getColor(ctx, R.color.account_coins)
 
-        fun stylePill(pill: TextView, isSelected: Boolean, accentColor: Int) {
-            val radius = 20f * resources.displayMetrics.density
-            pill.background = GradientDrawable().apply {
-                cornerRadius = radius
-                setColor(if (isSelected) accentColor else inactiveBg)
-            }
-            pill.setTextColor(if (isSelected) Color.WHITE else inactiveText)
+        fun stylePill(pill: TextView, isSelected: Boolean) {
+            pill.setBackgroundResource(
+                if (isSelected) R.drawable.bg_account_pill_selected else R.drawable.bg_account_pill_outline
+            )
+            pill.setTextColor(if (isSelected) activeText else inactiveText)
             pill.setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
         }
 
         // Single account selector
-        stylePill(binding.pillAccountBank, selectedAccountId == AccountType.BANK.defaultId, bankColor)
-        stylePill(binding.pillAccountCash, selectedAccountId == AccountType.CASH.defaultId, cashColor)
-        stylePill(binding.pillAccountCoins, selectedAccountId == AccountType.COINS.defaultId, coinsColor)
+        stylePill(binding.pillAccountBank, selectedAccountId == AccountType.BANK.defaultId)
+        stylePill(binding.pillAccountCash, selectedAccountId == AccountType.CASH.defaultId)
+        stylePill(binding.pillAccountCoins, selectedAccountId == AccountType.COINS.defaultId)
 
         // Transfer From selector
-        stylePill(binding.pillFromBank, selectedAccountId == AccountType.BANK.defaultId, bankColor)
-        stylePill(binding.pillFromCash, selectedAccountId == AccountType.CASH.defaultId, cashColor)
-        stylePill(binding.pillFromCoins, selectedAccountId == AccountType.COINS.defaultId, coinsColor)
+        stylePill(binding.pillFromBank, selectedAccountId == AccountType.BANK.defaultId)
+        stylePill(binding.pillFromCash, selectedAccountId == AccountType.CASH.defaultId)
+        stylePill(binding.pillFromCoins, selectedAccountId == AccountType.COINS.defaultId)
 
         // Transfer To selector
-        stylePill(binding.pillToBank, selectedToAccountId == AccountType.BANK.defaultId, bankColor)
-        stylePill(binding.pillToCash, selectedToAccountId == AccountType.CASH.defaultId, cashColor)
-        stylePill(binding.pillToCoins, selectedToAccountId == AccountType.COINS.defaultId, coinsColor)
+        stylePill(binding.pillToBank, selectedToAccountId == AccountType.BANK.defaultId)
+        stylePill(binding.pillToCash, selectedToAccountId == AccountType.CASH.defaultId)
+        stylePill(binding.pillToCoins, selectedToAccountId == AccountType.COINS.defaultId)
     }
 
     private fun setupCategoryGrid() {
@@ -320,14 +334,14 @@ class AddEditTransactionBottomSheet : DialogFragment() {
                 hideSystemKeyboard()
                 selectedCategoryId = category.id
                 categoryAdapter.setSelectedId(category.id)
-                updateSelectedCategoryHeader(category)
             },
             onAddCustomClicked = {
                 hideSystemKeyboard()
                 showAddCustomCategoryDialog()
             }
         )
-        binding.rvCategories.layoutManager = GridLayoutManager(requireContext(), 5)
+        // 4 columns matches Mockup 2 cleanly
+        binding.rvCategories.layoutManager = GridLayoutManager(requireContext(), 4)
         binding.rvCategories.adapter = categoryAdapter
     }
 
@@ -366,13 +380,6 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         val matched = currentList.firstOrNull { it.id == selectedCategoryId } ?: currentList.first()
         selectedCategoryId = matched.id
         categoryAdapter.submitData(currentList, selectedCategoryId)
-        updateSelectedCategoryHeader(matched)
-    }
-
-    private fun updateSelectedCategoryHeader(category: CategoryEntity) {
-        binding.tvSelectedCatName.text = category.name
-        binding.selectedCatIconBg.backgroundTintList = ColorStateList.valueOf(category.colorInt)
-        binding.ivSelectedCatIcon.setImageResource(CategoryIconCatalog.iconResForKey(category.iconKey))
     }
 
     private fun setupKeypad() {
@@ -440,17 +447,22 @@ class AddEditTransactionBottomSheet : DialogFragment() {
     private fun refreshAmountDisplay() {
         val ctx = requireContext()
         val expr = calculator.getDisplayExpression()
-        binding.tvAmountDisplay.text = "NT$ $expr"
+        val prefix = when (selectedType) {
+            TransactionType.EXPENSE -> "- $"
+            TransactionType.INCOME -> "+ $"
+            TransactionType.TRANSFER -> "$"
+        }
+        binding.tvAmountDisplay.text = "$prefix $expr"
 
-        val semanticColor = ContextCompat.getColor(
+        val amountColor = ContextCompat.getColor(
             ctx,
             when (selectedType) {
                 TransactionType.INCOME -> R.color.income_color
-                TransactionType.EXPENSE -> R.color.expense_color
+                TransactionType.EXPENSE -> R.color.brand_primary
                 TransactionType.TRANSFER -> R.color.account_bank
             }
         )
-        binding.tvAmountDisplay.setTextColor(semanticColor)
+        binding.tvAmountDisplay.setTextColor(amountColor)
 
         val hasOp = calculator.hasOperator()
         binding.tvCalcPreview.isVisible = hasOp
@@ -461,12 +473,12 @@ class AddEditTransactionBottomSheet : DialogFragment() {
 
         binding.keySubmit.text = if (hasOp) "=" else getString(R.string.save)
         binding.keySubmit.backgroundTintList = ColorStateList.valueOf(
-            if (hasOp) ContextCompat.getColor(ctx, R.color.brand_primary) else semanticColor
+            ContextCompat.getColor(ctx, R.color.brand_primary)
         )
     }
 
     private fun refreshDateChip() {
-        binding.tvDateLabel.text = Formatters.formatDateFull(selectedTimestampMillis)
+        binding.tvDateLabel.text = Formatters.formatDateChipLabel(selectedTimestampMillis)
     }
 
     private fun showDatePicker() {
@@ -690,13 +702,11 @@ class AddEditTransactionBottomSheet : DialogFragment() {
             holder.binding.ivIcon.scaleType = ImageView.ScaleType.FIT_CENTER
 
             if (selected) {
-                holder.binding.iconBg.backgroundTintList = ColorStateList.valueOf(accent)
-                holder.binding.ivIcon.imageTintList = ColorStateList.valueOf(Color.WHITE)
+                holder.binding.rootItem.setBackgroundResource(R.drawable.bg_category_selected_box)
+                holder.binding.ivIcon.imageTintList = ColorStateList.valueOf(accent)
                 holder.binding.tvName.setTextColor(accent)
             } else {
-                holder.binding.iconBg.backgroundTintList = ColorStateList.valueOf(
-                    ContextCompat.getColor(ctx, R.color.card_surface_subtle)
-                )
+                holder.binding.rootItem.setBackgroundResource(0)
                 holder.binding.ivIcon.imageTintList = ColorStateList.valueOf(
                     ContextCompat.getColor(ctx, R.color.text_secondary)
                 )
@@ -723,6 +733,14 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         private const val ARG_TIMESTAMP = "arg_timestamp"
 
         fun newAddInstance(): AddEditTransactionBottomSheet = AddEditTransactionBottomSheet()
+
+        fun newTransferInstance(): AddEditTransactionBottomSheet {
+            return AddEditTransactionBottomSheet().apply {
+                arguments = Bundle().apply {
+                    putString(ARG_TYPE, TransactionType.TRANSFER.name)
+                }
+            }
+        }
 
         fun newEditInstance(tx: TransactionEntity): AddEditTransactionBottomSheet {
             return AddEditTransactionBottomSheet().apply {

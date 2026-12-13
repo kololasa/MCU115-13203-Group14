@@ -8,125 +8,443 @@
     android:background="@color/app_background"
     android:orientation="vertical">
 
-    <!-- Full-Screen Top Bar: Close + Pill Type Toggle + Delete -->
+    <!-- Mockup 2 Top Bar: Back + Muntjac Logo & Title + Close / Delete -->
     <LinearLayout
         android:id="@+id/top_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="10dp">
+        android:paddingHorizontal="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="8dp">
 
         <ImageButton
-            android:id="@+id/btn_close"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="@drawable/bg_circle_icon"
-            android:backgroundTint="@color/card_surface_subtle"
+            android:id="@+id/btn_back"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/close"
-            android:padding="10dp"
+            android:padding="8dp"
             android:scaleType="fitCenter"
-            android:src="@drawable/ic_close"
+            android:src="@drawable/ic_arrow_back"
             app:tint="@color/text_primary" />
 
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="42dp"
-            android:layout_marginHorizontal="12dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/bg_pill_oatmeal"
-            android:orientation="horizontal"
-            android:padding="4dp">
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_muntjac_logo" />
 
             <TextView
-                android:id="@+id/tab_type_expense"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/bg_pill_card_active"
-                android:gravity="center"
-                android:text="@string/expense"
-                android:textColor="@color/expense_color"
-                android:textSize="13sp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="@string/app_name"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tab_type_income"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/income"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/tab_type_transfer"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/transfer"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
         </LinearLayout>
 
         <ImageButton
             android:id="@+id/btn_delete_tx"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="@drawable/bg_summary_expense"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/delete"
-            android:padding="10dp"
+            android:padding="8dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_delete"
-            android:visibility="invisible"
-            app:tint="@color/expense_color"
-            tools:visibility="visible" />
+            android:visibility="gone"
+            app:tint="@color/expense_color" />
+
+        <ImageButton
+            android:id="@+id/btn_close"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/close"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_close"
+            app:tint="@color/text_primary" />
     </LinearLayout>
 
-    <!-- Spacious Rounded Amount Display Panel -->
+    <!-- Mockup 2 Full-Width Colored Capsule Type Switcher -->
+    <LinearLayout
+        android:id="@+id/container_type_capsule"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="2dp"
+        android:background="@drawable/bg_pill_oatmeal"
+        android:orientation="horizontal"
+        android:padding="3dp">
+
+        <TextView
+            android:id="@+id/tab_type_expense"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/expense"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tab_type_income"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/income"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tab_type_transfer"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/transfer"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- Mockup 2 Unified White Selection Card (Category Grid / Transfer + Account + Date & Note) -->
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1"
+        app:cardBackgroundColor="@color/card_surface"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="1dp"
+        app:strokeColor="@color/divider_color"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="12dp">
+
+            <!-- Category Section OR Transfer Section -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <LinearLayout
+                    android:id="@+id/layout_category_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginBottom="6dp"
+                        android:text="選擇分類"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_categories"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:clipToPadding="false"
+                        tools:listitem="@layout/item_category_grid" />
+                </LinearLayout>
+
+                <!-- Transfer From -> To Panel -->
+                <LinearLayout
+                    android:id="@+id/layout_transfer_panel"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/transfer_from_label"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/pill_from_bank"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_account_pill_outline"
+                            android:gravity="center"
+                            android:text="銀行存款"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/pill_from_cash"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginHorizontal="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_account_pill_outline"
+                            android:gravity="center"
+                            android:text="實體現金"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/pill_from_coins"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_account_pill_outline"
+                            android:gravity="center"
+                            android:text="零錢"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/btn_swap_accounts"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginVertical="10dp"
+                        android:background="@drawable/bg_circle_icon"
+                        android:backgroundTint="@color/brand_primary_container"
+                        android:contentDescription="@string/transfer_swap"
+                        android:padding="9dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_transfer"
+                        app:tint="@color/brand_primary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/transfer_to_label"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/pill_to_bank"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_account_pill_outline"
+                            android:gravity="center"
+                            android:text="銀行存款"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/pill_to_cash"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginHorizontal="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_account_pill_outline"
+                            android:gravity="center"
+                            android:text="實體現金"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/pill_to_coins"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_account_pill_outline"
+                            android:gravity="center"
+                            android:text="零錢"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Account Selector Row (Expense / Income) -->
+            <LinearLayout
+                android:id="@+id/group_single_account_pills"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_account_section_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="扣款帳戶"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/pill_account_bank"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_account_pill_outline"
+                        android:gravity="center"
+                        android:paddingHorizontal="14dp"
+                        android:text="銀行存款"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/pill_account_cash"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_account_pill_selected"
+                        android:gravity="center"
+                        android:paddingHorizontal="14dp"
+                        android:text="實體現金"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/pill_account_coins"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_account_pill_outline"
+                        android:gravity="center"
+                        android:paddingHorizontal="14dp"
+                        android:text="零錢"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Date & Note Side-by-Side Row (Mockup 2) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/pill_date"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_account_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="11dp">
+
+                    <ImageView
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_calendar"
+                        app:tint="@color/brand_primary" />
+
+                    <TextView
+                        android:id="@+id/tv_date_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        tools:text="今天 12月14日 (一)" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_account_pill_outline"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="11dp">
+
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_edit_note"
+                        app:tint="@color/text_hint" />
+
+                    <EditText
+                        android:id="@+id/et_note"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="5dp"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
+                        android:hint="新增備註…"
+                        android:imeOptions="actionDone"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Mockup 2 Dedicated Amount Card Right Above Keypad -->
     <LinearLayout
         android:id="@+id/layout_amount_panel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="18dp"
-        android:layout_marginTop="4dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
         android:background="@drawable/bg_amount_panel"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="14dp">
-
-        <FrameLayout
-            android:id="@+id/selected_cat_icon_bg"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_circle_icon">
-
-            <ImageView
-                android:id="@+id/iv_selected_cat_icon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
-                android:contentDescription="@null"
-                app:tint="@color/white"
-                tools:src="@drawable/ic_cat_food" />
-        </FrameLayout>
+        android:paddingHorizontal="18dp"
+        android:paddingVertical="12dp">
 
         <TextView
-            android:id="@+id/tv_selected_cat_name"
+            android:id="@+id/tv_amount_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:text="金額"
             android:textColor="@color/text_primary"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            tools:text="飲食" />
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -143,10 +461,10 @@
                 android:ellipsize="start"
                 android:gravity="end"
                 android:singleLine="true"
-                android:textColor="@color/expense_color"
+                android:textColor="@color/brand_primary"
                 android:textSize="30sp"
                 android:textStyle="bold"
-                tools:text="NT$ 120 + 35" />
+                tools:text="- $ 145" />
 
             <TextView
                 android:id="@+id/tv_calc_preview"
@@ -155,287 +473,21 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp"
                 android:visibility="gone"
-                tools:text="= NT$155"
+                tools:text="= $170"
                 tools:visibility="visible" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Middle Flexible Area: Category Grid (Expense/Income) OR Transfer Panel -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="12dp"
-        android:layout_weight="1">
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_categories"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="4dp"
-            tools:listitem="@layout/item_category_grid" />
-
-        <!-- Transfer From -> To Account Panel -->
-        <LinearLayout
-            android:id="@+id/layout_transfer_panel"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:visibility="gone">
-
-            <!-- From Account Card -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_amount_panel"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/transfer_from_label"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/pill_from_bank"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_pill_oatmeal"
-                        android:gravity="center"
-                        android:text="銀行存款"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/pill_from_cash"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginHorizontal="8dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_pill_oatmeal"
-                        android:gravity="center"
-                        android:text="實體現金"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/pill_from_coins"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_pill_oatmeal"
-                        android:gravity="center"
-                        android:text="零錢"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Swap Button -->
-            <ImageButton
-                android:id="@+id/btn_swap_accounts"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginVertical="10dp"
-                android:background="@drawable/bg_circle_icon"
-                android:backgroundTint="@color/brand_primary_container"
-                android:contentDescription="@string/transfer_swap"
-                android:padding="10dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_transfer"
-                app:tint="@color/brand_primary" />
-
-            <!-- To Account Card -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_amount_panel"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/transfer_to_label"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/pill_to_bank"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_pill_oatmeal"
-                        android:gravity="center"
-                        android:text="銀行存款"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/pill_to_cash"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginHorizontal="8dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_pill_oatmeal"
-                        android:gravity="center"
-                        android:text="實體現金"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/pill_to_coins"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_pill_oatmeal"
-                        android:gravity="center"
-                        android:text="零錢"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-    </FrameLayout>
-
-    <!-- Account Pills & Date Pill -->
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:clipToPadding="false"
-        android:paddingHorizontal="18dp"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/group_single_account_pills"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/pill_account_bank"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_pill_oatmeal"
-                    android:gravity="center"
-                    android:paddingHorizontal="15dp"
-                    android:text="銀行存款"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/pill_account_cash"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_oatmeal"
-                    android:gravity="center"
-                    android:paddingHorizontal="15dp"
-                    android:text="實體現金"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/pill_account_coins"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_oatmeal"
-                    android:gravity="center"
-                    android:paddingHorizontal="15dp"
-                    android:text="零錢"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/pill_date"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_note_input"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_calendar"
-                    app:tint="@color/brand_primary" />
-
-                <TextView
-                    android:id="@+id/tv_date_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    tools:text="2026/12/14" />
-            </LinearLayout>
-        </LinearLayout>
-    </HorizontalScrollView>
-
-    <!-- Soft Rounded Note Field -->
-    <EditText
-        android:id="@+id/et_note"
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:layout_marginHorizontal="18dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_note_input"
-        android:hint="@string/note_hint"
-        android:imeOptions="actionDone"
-        android:importantForAutofill="no"
-        android:inputType="text"
-        android:maxLines="1"
-        android:paddingHorizontal="14dp"
-        android:textColor="@color/text_primary"
-        android:textColorHint="@color/text_hint"
-        android:textSize="14sp" />
-
-    <!-- Tactile Rounded Oatmeal Keypad Tray -->
+    <!-- Mockup 2 Clean White Tray with Warm Oatmeal Rounded 4x4 Keypad -->
     <LinearLayout
         android:id="@+id/keypad_tray"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_keypad_tray"
+        android:background="@color/keypad_bg"
         android:orientation="vertical"
-        android:paddingHorizontal="10dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="16dp">
+        android:paddingHorizontal="12dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="14dp">
 
         <!-- Row 1: 7 8 9 Backspace -->
         <LinearLayout
@@ -446,28 +498,28 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_7"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="7" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_8"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="8" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_9"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="9" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_backspace"
                 style="@style/KeypadOperatorButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="⌫" />
         </LinearLayout>
@@ -481,28 +533,28 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_4"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="4" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_5"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="5" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_6"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="6" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_plus"
                 style="@style/KeypadOperatorButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="+" />
         </LinearLayout>
@@ -516,33 +568,33 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_1"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="1" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_2"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="2" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_3"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="3" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_minus"
                 style="@style/KeypadOperatorButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="−" />
         </LinearLayout>
 
-        <!-- Row 4: C 0 . Done/= -->
+        <!-- Row 4: C 0 . 完成 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -551,28 +603,28 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_clear"
                 style="@style/KeypadOperatorButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="C" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_0"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="0" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_dot"
                 style="@style/KeypadButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="." />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_submit"
                 style="@style/KeypadActionButton"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="@string/save" />
         </LinearLayout>

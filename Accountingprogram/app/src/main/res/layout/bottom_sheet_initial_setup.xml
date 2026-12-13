@@ -61,20 +61,11 @@
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
-                <FrameLayout
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:background="@drawable/bg_circle_icon"
-                    android:backgroundTint="@color/brand_primary_container">
-
-                    <ImageView
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_nav_accounts"
-                        app:tint="@color/brand_primary" />
-                </FrameLayout>
+                <ImageView
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/ic_muntjac_logo" />
 
                 <TextView
                     android:layout_width="wrap_content"

@@ -18,6 +18,7 @@ import com.example.accountingprogram.data.AccountEntity
 import com.example.accountingprogram.data.AccountType
 import com.example.accountingprogram.databinding.FragmentAccountsBinding
 import com.example.accountingprogram.ui.AccountingViewModel
+import com.example.accountingprogram.ui.entry.AddEditTransactionBottomSheet
 import com.example.accountingprogram.ui.view.PieSlice
 import com.example.accountingprogram.util.Formatters
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -54,6 +55,12 @@ class AccountsFragment : Fragment() {
         }
         binding.cardCoins.setOnClickListener {
             currentAccounts[AccountType.COINS]?.let { showEditBalanceDialog(it) }
+        }
+        binding.btnQuickTransfer.setOnClickListener {
+            if (parentFragmentManager.findFragmentByTag(AddEditTransactionBottomSheet.TAG) == null) {
+                AddEditTransactionBottomSheet.newTransferInstance()
+                    .show(parentFragmentManager, AddEditTransactionBottomSheet.TAG)
+            }
         }
 
         observeState()

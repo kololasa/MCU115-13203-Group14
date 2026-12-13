@@ -13,16 +13,16 @@ object Formatters {
     private val decimalFormat = DecimalFormat("#,##0.##")
 
     /**
-     * Formats cents into "NT$1,250" or "NT$12.5" (with optional leading sign).
+     * Formats cents into "$1,250" or "$12.5" (with optional leading sign).
      */
     fun formatCurrency(cents: Long, showPlusSign: Boolean = false): String {
         val isNegative = cents < 0L
         val absCents = abs(cents)
         val amountStr = formatAmountNumber(absCents)
         return when {
-            isNegative -> "-NT$$amountStr"
-            showPlusSign && absCents > 0L -> "+NT$$amountStr"
-            else -> "NT$$amountStr"
+            isNegative -> "-$$amountStr"
+            showPlusSign && absCents > 0L -> "+$$amountStr"
+            else -> "$$amountStr"
         }
     }
 
@@ -81,8 +81,30 @@ object Formatters {
     }
 
     fun formatDayHeader(timestampMillis: Long): String {
-        val sdf = SimpleDateFormat("M月d日 E", Locale.TRADITIONAL_CHINESE)
-        return sdf.format(Date(timestampMillis))
+        val datePart = SimpleDateFormat("M月d日", Locale.TRADITIONAL_CHINESE).format(Date(timestampMillis))
+        val todayKey = formatDayGroupKey(System.currentTimeMillis())
+        val yesterdayCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+        val yesterdayKey = formatDayGroupKey(yesterdayCal.timeInMillis)
+        val targetKey = formatDayGroupKey(timestampMillis)
+
+        return when (targetKey) {
+            todayKey -> "$datePart 今天"
+            yesterdayKey -> "$datePart 昨天"
+            else -> {
+                val week = SimpleDateFormat("E", Locale.TRADITIONAL_CHINESE).format(Date(timestampMillis))
+                "$datePart $week"
+            }
+        }
+    }
+
+    fun formatDateChipLabel(timestampMillis: Long): String {
+        val datePart = SimpleDateFormat("M月d日 (E)", Locale.TRADITIONAL_CHINESE).format(Date(timestampMillis))
+        val todayKey = formatDayGroupKey(System.currentTimeMillis())
+        return if (formatDayGroupKey(timestampMillis) == todayKey) {
+            "今天 $datePart"
+        } else {
+            datePart
+        }
     }
 
     fun formatDateFull(timestampMillis: Long): String {

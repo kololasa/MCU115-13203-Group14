@@ -1,10 +1,10 @@
 <resources>
-    <string name="app_name">簡單記帳</string>
+    <string name="app_name">山羌記帳</string>
 
     <!-- Navigation -->
     <string name="nav_transactions">明細</string>
-    <string name="nav_accounts">帳戶</string>
-    <string name="nav_charts">圖表</string>
+    <string name="nav_accounts">資產</string>
+    <string name="nav_charts">統計</string>
     <string name="nav_settings">設定</string>
 
     <!-- Common -->
@@ -54,7 +54,7 @@
     <string name="amount_must_be_positive">金額必須大於 0</string>
 
     <!-- Initial Onboarding Setup -->
-    <string name="onboarding_title">歡迎使用簡單記帳</string>
+    <string name="onboarding_title">歡迎使用山羌記帳</string>
     <string name="onboarding_subtitle">先設定三個帳戶的初始金額，讓總資產一開始就精準對帳</string>
     <string name="onboarding_bank_hint">例如：50000</string>
     <string name="onboarding_cash_hint">例如：3000</string>
@@ -67,7 +67,7 @@
     <!-- Daily Reminder Notifications -->
     <string name="notification_channel_name">每日記帳提醒</string>
     <string name="notification_channel_desc">在您設定的時間提醒記錄每日收支</string>
-    <string name="notification_title">簡單記帳提醒</string>
+    <string name="notification_title">山羌記帳提醒</string>
     <string name="reminder_settings_title">每日記帳通知</string>
     <string name="reminder_settings_subtitle">養成每天固定時間記帳的好習慣</string>
     <string name="reminder_enable_title">啟用每日定時提醒</string>

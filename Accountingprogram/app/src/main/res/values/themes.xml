@@ -44,9 +44,9 @@
         <item name="android:insetBottom">0dp</item>
         <item name="android:textSize">20sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">@color/keypad_op_text</item>
         <item name="backgroundTint">@color/keypad_key_bg</item>
-        <item name="cornerRadius">16dp</item>
+        <item name="cornerRadius">14dp</item>
         <item name="elevation">0dp</item>
     </style>
 
