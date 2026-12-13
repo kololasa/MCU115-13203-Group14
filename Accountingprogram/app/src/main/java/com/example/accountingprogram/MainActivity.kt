@@ -25,6 +25,9 @@ import com.example.accountingprogram.ui.entry.AddEditTransactionBottomSheet
 import com.example.accountingprogram.ui.settings.InitialSetupBottomSheet
 import com.example.accountingprogram.ui.settings.SettingsFragment
 import com.example.accountingprogram.ui.transactions.TransactionsFragment
+import com.example.accountingprogram.util.UiMotion.attachBouncePress
+import com.example.accountingprogram.util.UiMotion.hapticTick
+import com.example.accountingprogram.util.UiMotion.popBounce
 
 class MainActivity : AppCompatActivity() {
 
@@ -77,20 +80,33 @@ class MainActivity : AppCompatActivity() {
         }
         updateDockSelection(currentTabTag)
 
-        binding.navTabTransactions.setOnClickListener {
-            switchTab(TAG_TRANSACTIONS) { TransactionsFragment() }
+        binding.navTabTransactions.attachBouncePress(0.92f)
+        binding.navTabAccounts.attachBouncePress(0.92f)
+        binding.navTabCharts.attachBouncePress(0.92f)
+        binding.navTabSettings.attachBouncePress(0.92f)
+        binding.fabQuickAdd.attachBouncePress(0.90f)
+
+        binding.navTabTransactions.setOnClickListener { v ->
+            v.hapticTick()
+            switchTab(TAG_TRANSACTIONS, animate = true) { TransactionsFragment() }
         }
-        binding.navTabAccounts.setOnClickListener {
-            switchTab(TAG_ACCOUNTS) { AccountsFragment() }
+        binding.navTabAccounts.setOnClickListener { v ->
+            v.hapticTick()
+            switchTab(TAG_ACCOUNTS, animate = true) { AccountsFragment() }
         }
-        binding.navTabCharts.setOnClickListener {
-            switchTab(TAG_CHARTS) { ChartsFragment() }
+        binding.navTabCharts.setOnClickListener { v ->
+            v.hapticTick()
+            switchTab(TAG_CHARTS, animate = true) { ChartsFragment() }
         }
-        binding.navTabSettings.setOnClickListener {
-            switchTab(TAG_SETTINGS) { SettingsFragment() }
+        binding.navTabSettings.setOnClickListener { v ->
+            v.hapticTick()
+            switchTab(TAG_SETTINGS, animate = true) { SettingsFragment() }
         }
 
-        binding.fabQuickAdd.setOnClickListener {
+        binding.fabQuickAdd.setOnClickListener { v ->
+            v.hapticTick()
+            v.animate().cancel()
+            v.animate().rotationBy(90f).setDuration(180L).start()
             if (supportFragmentManager.findFragmentByTag(AddEditTransactionBottomSheet.TAG) == null) {
                 AddEditTransactionBottomSheet.newAddInstance()
                     .show(supportFragmentManager, AddEditTransactionBottomSheet.TAG)
@@ -103,12 +119,17 @@ class MainActivity : AppCompatActivity() {
         outState.putString(KEY_ACTIVE_TAB, currentTabTag)
     }
 
-    private fun switchTab(tag: String, factory: () -> Fragment) {
+    private fun switchTab(tag: String, animate: Boolean = false, factory: () -> Fragment) {
+        val wasSame = currentTabTag == tag && supportFragmentManager.findFragmentByTag(tag) != null
         currentTabTag = tag
-        updateDockSelection(tag)
+        updateDockSelection(tag, animatePop = animate && !wasSame)
+        if (wasSame) return
 
         val fm = supportFragmentManager
         val transaction = fm.beginTransaction()
+        if (animate) {
+            transaction.setCustomAnimations(R.anim.tab_fade_in, R.anim.tab_fade_out)
+        }
 
         val existing = fm.findFragmentByTag(tag)
         for (fragment in fm.fragments) {
@@ -125,7 +146,7 @@ class MainActivity : AppCompatActivity() {
         transaction.commit()
     }
 
-    private fun updateDockSelection(activeTag: String) {
+    private fun updateDockSelection(activeTag: String, animatePop: Boolean = false) {
         val activeColor = ContextCompat.getColor(this, R.color.brand_primary)
         val inactiveColor = ContextCompat.getColor(this, R.color.text_secondary)
 
@@ -135,6 +156,9 @@ class MainActivity : AppCompatActivity() {
             label.setTextColor(color)
             label.setTypeface(null, if (isActive) Typeface.BOLD else Typeface.NORMAL)
             dot.visibility = if (isActive) View.VISIBLE else View.INVISIBLE
+            if (isActive && animatePop) {
+                icon.popBounce(1.12f)
+            }
         }
 
         styleTab(

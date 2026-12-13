@@ -20,6 +20,8 @@ import com.example.accountingprogram.databinding.BottomSheetReminderSettingsBind
 import com.example.accountingprogram.reminder.AppPreferences
 import com.example.accountingprogram.reminder.ReminderScheduler
 import com.example.accountingprogram.ui.AccountingViewModel
+import com.example.accountingprogram.util.UiMotion.attachBouncePress
+import com.example.accountingprogram.util.UiMotion.hapticTick
 
 class ReminderSettingsBottomSheet : DialogFragment() {
 
@@ -117,7 +119,11 @@ class ReminderSettingsBottomSheet : DialogFragment() {
             ).show()
         }
 
-        binding.btnTestNotification.setOnClickListener {
+        binding.btnTestNotification.attachBouncePress(0.96f)
+        binding.btnSaveReminder.attachBouncePress(0.96f)
+
+        binding.btnTestNotification.setOnClickListener { v ->
+            v.hapticTick()
             if (ReminderScheduler.hasNotificationPermission(requireContext())) {
                 sendTestNotification()
             } else {
@@ -125,7 +131,8 @@ class ReminderSettingsBottomSheet : DialogFragment() {
             }
         }
 
-        binding.btnSaveReminder.setOnClickListener {
+        binding.btnSaveReminder.setOnClickListener { v ->
+            v.hapticTick()
             val wantEnabled = binding.switchReminderEnabled.isChecked
             if (wantEnabled && !ReminderScheduler.hasNotificationPermission(requireContext())) {
                 Toast.makeText(requireContext(), R.string.reminder_permission_denied, Toast.LENGTH_LONG).show()

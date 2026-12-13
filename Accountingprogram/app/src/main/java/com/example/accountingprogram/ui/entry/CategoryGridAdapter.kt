@@ -10,6 +10,8 @@ import com.example.accountingprogram.R
 import com.example.accountingprogram.data.CategoryEntity
 import com.example.accountingprogram.databinding.ItemCategoryGridBinding
 import com.example.accountingprogram.util.CategoryIconCatalog
+import com.example.accountingprogram.util.UiMotion.attachBouncePress
+import com.example.accountingprogram.util.UiMotion.hapticTick
 
 class CategoryGridAdapter(
     private val onCategorySelected: (CategoryEntity) -> Unit,
@@ -83,7 +85,11 @@ class CategoryGridAdapter(
                 binding.tvName.setTypeface(null, Typeface.NORMAL)
             }
 
-            binding.root.setOnClickListener { onClick() }
+            binding.root.attachBouncePress(0.93f)
+            binding.root.setOnClickListener { v ->
+                v.hapticTick()
+                onClick()
+            }
         }
 
         fun bindAddCustom(onClick: () -> Unit) {
@@ -96,7 +102,11 @@ class CategoryGridAdapter(
             binding.ivIcon.imageTintList = ColorStateList.valueOf(
                 ContextCompat.getColor(ctx, R.color.brand_primary)
             )
-            binding.root.setOnClickListener { onClick() }
+            binding.root.attachBouncePress(0.93f)
+            binding.root.setOnClickListener { v ->
+                v.hapticTick()
+                onClick()
+            }
         }
     }
 }

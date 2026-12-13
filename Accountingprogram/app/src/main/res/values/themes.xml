@@ -17,6 +17,11 @@
 
     <style name="Theme.Accountingprogram" parent="Base.Theme.Accountingprogram" />
 
+    <style name="Animation.Accounting.FullScreenDialog" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/slide_in_up</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_down</item>
+    </style>
+
     <style name="Theme.Accounting.FullScreenDialog" parent="Theme.Accountingprogram">
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowBackground">@color/app_background</item>
@@ -24,6 +29,7 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Accounting.FullScreenDialog</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
 

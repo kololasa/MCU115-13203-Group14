@@ -21,6 +21,9 @@ import com.example.accountingprogram.ui.AccountingViewModel
 import com.example.accountingprogram.ui.entry.AddEditTransactionBottomSheet
 import com.example.accountingprogram.ui.view.PieSlice
 import com.example.accountingprogram.util.Formatters
+import com.example.accountingprogram.util.UiMotion.animateCurrencyTo
+import com.example.accountingprogram.util.UiMotion.attachBouncePress
+import com.example.accountingprogram.util.UiMotion.hapticTick
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -47,16 +50,25 @@ class AccountsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         viewModel = ViewModelProvider(requireActivity())[AccountingViewModel::class.java]
 
-        binding.cardBank.setOnClickListener {
+        binding.cardBank.attachBouncePress(0.97f)
+        binding.cardCash.attachBouncePress(0.97f)
+        binding.cardCoins.attachBouncePress(0.97f)
+        binding.btnQuickTransfer.attachBouncePress(0.92f)
+
+        binding.cardBank.setOnClickListener { v ->
+            v.hapticTick()
             currentAccounts[AccountType.BANK]?.let { showEditBalanceDialog(it) }
         }
-        binding.cardCash.setOnClickListener {
+        binding.cardCash.setOnClickListener { v ->
+            v.hapticTick()
             currentAccounts[AccountType.CASH]?.let { showEditBalanceDialog(it) }
         }
-        binding.cardCoins.setOnClickListener {
+        binding.cardCoins.setOnClickListener { v ->
+            v.hapticTick()
             currentAccounts[AccountType.COINS]?.let { showEditBalanceDialog(it) }
         }
-        binding.btnQuickTransfer.setOnClickListener {
+        binding.btnQuickTransfer.setOnClickListener { v ->
+            v.hapticTick()
             if (parentFragmentManager.findFragmentByTag(AddEditTransactionBottomSheet.TAG) == null) {
                 AddEditTransactionBottomSheet.newTransferInstance()
                     .show(parentFragmentManager, AddEditTransactionBottomSheet.TAG)
@@ -81,7 +93,7 @@ class AccountsFragment : Fragment() {
 
     private fun bindAccounts(accounts: List<AccountEntity>) {
         val totalCents = accounts.sumOf { it.balanceCents }
-        binding.tvTotalAssets.text = Formatters.formatCurrency(totalCents)
+        binding.tvTotalAssets.animateCurrencyTo(totalCents)
 
         val positiveTotal = accounts.sumOf { it.balanceCents.coerceAtLeast(0L) }
 
@@ -98,21 +110,21 @@ class AccountsFragment : Fragment() {
 
         currentAccounts[AccountType.BANK]?.let { bank ->
             binding.tvBankName.text = bank.name
-            binding.tvBankBalance.text = Formatters.formatCurrency(bank.balanceCents)
+            binding.tvBankBalance.animateCurrencyTo(bank.balanceCents)
             binding.tvBankBalance.setTextColor(balanceColor(bank.balanceCents))
             binding.tvBankPercent.text = shareText(bank.balanceCents)
         }
 
         currentAccounts[AccountType.CASH]?.let { cash ->
             binding.tvCashName.text = cash.name
-            binding.tvCashBalance.text = Formatters.formatCurrency(cash.balanceCents)
+            binding.tvCashBalance.animateCurrencyTo(cash.balanceCents)
             binding.tvCashBalance.setTextColor(balanceColor(cash.balanceCents))
             binding.tvCashPercent.text = shareText(cash.balanceCents)
         }
 
         currentAccounts[AccountType.COINS]?.let { coins ->
             binding.tvCoinsName.text = coins.name
-            binding.tvCoinsBalance.text = Formatters.formatCurrency(coins.balanceCents)
+            binding.tvCoinsBalance.animateCurrencyTo(coins.balanceCents)
             binding.tvCoinsBalance.setTextColor(balanceColor(coins.balanceCents))
             binding.tvCoinsPercent.text = shareText(coins.balanceCents)
         }

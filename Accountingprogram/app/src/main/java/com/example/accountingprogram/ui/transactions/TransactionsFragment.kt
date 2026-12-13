@@ -38,6 +38,13 @@ import com.example.accountingprogram.ui.AccountingViewModel
 import com.example.accountingprogram.ui.entry.AddEditTransactionBottomSheet
 import com.example.accountingprogram.ui.settings.ReminderSettingsBottomSheet
 import com.example.accountingprogram.util.Formatters
+import com.example.accountingprogram.util.UiMotion
+import com.example.accountingprogram.util.UiMotion.animateCurrencyTo
+import com.example.accountingprogram.util.UiMotion.animateProgressTo
+import com.example.accountingprogram.util.UiMotion.attachBouncePress
+import com.example.accountingprogram.util.UiMotion.hapticTick
+import com.example.accountingprogram.util.UiMotion.popBounce
+import com.example.accountingprogram.util.UiMotion.slideHint
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
@@ -90,13 +97,40 @@ class TransactionsFragment : Fragment() {
         binding.rvTransactions.adapter = adapter
         attachSwipeToDelete()
 
-        binding.btnPrevMonth.setOnClickListener { viewModel.previousMonth() }
-        binding.btnNextMonth.setOnClickListener { viewModel.nextMonth() }
-        binding.btnToday.setOnClickListener { viewModel.resetToCurrentMonth() }
-        binding.tvYearMonth.setOnClickListener { showYearMonthPickerDialog() }
-        binding.layoutBudgetBlock.setOnClickListener { showBudgetDialog() }
+        listOf(
+            binding.btnPrevMonth,
+            binding.btnNextMonth,
+            binding.btnToday,
+            binding.btnSearch,
+            binding.btnReminder
+        ).forEach { it.attachBouncePress(0.90f) }
 
-        binding.btnReminder.setOnClickListener {
+        binding.btnPrevMonth.setOnClickListener { v ->
+            v.hapticTick()
+            binding.tvYearMonth.slideHint(-1)
+            viewModel.previousMonth()
+        }
+        binding.btnNextMonth.setOnClickListener { v ->
+            v.hapticTick()
+            binding.tvYearMonth.slideHint(1)
+            viewModel.nextMonth()
+        }
+        binding.btnToday.setOnClickListener { v ->
+            v.hapticTick()
+            v.popBounce(1.06f)
+            viewModel.resetToCurrentMonth()
+        }
+        binding.tvYearMonth.setOnClickListener { v ->
+            v.hapticTick()
+            showYearMonthPickerDialog()
+        }
+        binding.layoutBudgetBlock.setOnClickListener { v ->
+            v.hapticTick()
+            showBudgetDialog()
+        }
+
+        binding.btnReminder.setOnClickListener { v ->
+            v.hapticTick()
             if (parentFragmentManager.findFragmentByTag(ReminderSettingsBottomSheet.TAG) == null) {
                 ReminderSettingsBottomSheet.newInstance()
                     .show(parentFragmentManager, ReminderSettingsBottomSheet.TAG)
@@ -108,7 +142,9 @@ class TransactionsFragment : Fragment() {
     }
 
     private fun setupSearchAndFilter() {
-        binding.btnSearch.setOnClickListener {
+        binding.btnSearch.setOnClickListener { v ->
+            v.hapticTick()
+            UiMotion.beginSmoothLayoutTransition(binding.root, 200L)
             val nowVisible = !binding.layoutSearchPanel.isVisible
             binding.layoutSearchPanel.isVisible = nowVisible
             if (!nowVisible) {
@@ -145,7 +181,10 @@ class TransactionsFragment : Fragment() {
             binding.filterTransfer to ListFilter.TRANSFER
         )
         filterMap.forEach { (pill, filter) ->
-            pill.setOnClickListener {
+            pill.attachBouncePress(0.93f)
+            pill.setOnClickListener { v ->
+                v.hapticTick()
+                v.popBounce(1.05f)
                 activeFilter.value = filter
                 refreshFilterPills()
                 updateSearchButtonTint()
@@ -284,9 +323,9 @@ class TransactionsFragment : Fragment() {
                 launch {
                     viewModel.accounts.collect { accounts ->
                         val byType = accounts.associateBy { it.type }
-                        binding.tvMiniBank.text = Formatters.formatCurrency(byType[AccountType.BANK]?.balanceCents ?: 0L)
-                        binding.tvMiniCash.text = Formatters.formatCurrency(byType[AccountType.CASH]?.balanceCents ?: 0L)
-                        binding.tvMiniCoins.text = Formatters.formatCurrency(byType[AccountType.COINS]?.balanceCents ?: 0L)
+                        binding.tvMiniBank.animateCurrencyTo(byType[AccountType.BANK]?.balanceCents ?: 0L)
+                        binding.tvMiniCash.animateCurrencyTo(byType[AccountType.CASH]?.balanceCents ?: 0L)
+                        binding.tvMiniCoins.animateCurrencyTo(byType[AccountType.COINS]?.balanceCents ?: 0L)
                     }
                 }
                 launch {
@@ -313,9 +352,9 @@ class TransactionsFragment : Fragment() {
                     ) { summary, budgetCents ->
                         summary to budgetCents
                     }.collect { (summary, budgetCents) ->
-                        binding.tvMonthlyExpense.text = "${Formatters.formatCurrency(summary.totalExpenseCents)} ↓"
-                        binding.tvMonthlyIncome.text = "${Formatters.formatCurrency(summary.totalIncomeCents)} ↑"
-                        binding.tvMonthlyNet.text = Formatters.formatCurrency(summary.netCents, showPlusSign = true)
+                        binding.tvMonthlyExpense.animateCurrencyTo(summary.totalExpenseCents, suffix = " ↓")
+                        binding.tvMonthlyIncome.animateCurrencyTo(summary.totalIncomeCents, suffix = " ↑")
+                        binding.tvMonthlyNet.animateCurrencyTo(summary.netCents, showPlusSign = true)
                         binding.tvTxCount.text = "共 ${summary.transactionCount} 筆"
                         val netColor = when {
                             summary.netCents < 0L -> R.color.expense_color
@@ -394,7 +433,7 @@ class TransactionsFragment : Fragment() {
         val remaining = budgetCents - expenseCents
 
         binding.tvBudgetLabel.text = "月預算 ${Formatters.formatCurrency(budgetCents)}"
-        binding.progressBudget.progress = (ratio * 1000f).toInt().coerceIn(0, 1000)
+        binding.progressBudget.animateProgressTo((ratio * 1000f).toInt().coerceIn(0, 1000))
 
         val statusColor: Int
         val statusText: String

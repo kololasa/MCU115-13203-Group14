@@ -44,6 +44,10 @@ import com.example.accountingprogram.util.CategoryIconCatalog
 import com.example.accountingprogram.util.Formatters
 import com.example.accountingprogram.util.IconOption
 import com.example.accountingprogram.util.KeypadCalculator
+import com.example.accountingprogram.util.UiMotion.attachBouncePress
+import com.example.accountingprogram.util.UiMotion.hapticTick
+import com.example.accountingprogram.util.UiMotion.microPulse
+import com.example.accountingprogram.util.UiMotion.popBounce
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -161,25 +165,44 @@ class AddEditTransactionBottomSheet : DialogFragment() {
             binding.etNote.setText(arguments?.getString(ARG_NOTE).orEmpty())
         }
 
-        binding.tabTypeExpense.setOnClickListener { switchTransactionType(TransactionType.EXPENSE) }
-        binding.tabTypeIncome.setOnClickListener { switchTransactionType(TransactionType.INCOME) }
-        binding.tabTypeTransfer.setOnClickListener { switchTransactionType(TransactionType.TRANSFER) }
+        binding.tabTypeExpense.setOnClickListener { v ->
+            v.hapticTick()
+            switchTransactionType(TransactionType.EXPENSE)
+        }
+        binding.tabTypeIncome.setOnClickListener { v ->
+            v.hapticTick()
+            switchTransactionType(TransactionType.INCOME)
+        }
+        binding.tabTypeTransfer.setOnClickListener { v ->
+            v.hapticTick()
+            switchTransactionType(TransactionType.TRANSFER)
+        }
 
         // Single account pills (Expense / Income)
-        binding.pillAccountBank.setOnClickListener { selectAccount(AccountType.BANK.defaultId) }
-        binding.pillAccountCash.setOnClickListener { selectAccount(AccountType.CASH.defaultId) }
-        binding.pillAccountCoins.setOnClickListener { selectAccount(AccountType.COINS.defaultId) }
+        listOf(
+            binding.pillAccountBank, binding.pillAccountCash, binding.pillAccountCoins,
+            binding.pillFromBank, binding.pillFromCash, binding.pillFromCoins,
+            binding.pillToBank, binding.pillToCash, binding.pillToCoins,
+            binding.pillDate, binding.btnSwapAccounts
+        ).forEach { it.attachBouncePress(0.93f) }
+
+        binding.pillAccountBank.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectAccount(AccountType.BANK.defaultId) }
+        binding.pillAccountCash.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectAccount(AccountType.CASH.defaultId) }
+        binding.pillAccountCoins.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectAccount(AccountType.COINS.defaultId) }
 
         // Transfer From -> To pills
-        binding.pillFromBank.setOnClickListener { selectTransferFrom(AccountType.BANK.defaultId) }
-        binding.pillFromCash.setOnClickListener { selectTransferFrom(AccountType.CASH.defaultId) }
-        binding.pillFromCoins.setOnClickListener { selectTransferFrom(AccountType.COINS.defaultId) }
+        binding.pillFromBank.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferFrom(AccountType.BANK.defaultId) }
+        binding.pillFromCash.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferFrom(AccountType.CASH.defaultId) }
+        binding.pillFromCoins.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferFrom(AccountType.COINS.defaultId) }
 
-        binding.pillToBank.setOnClickListener { selectTransferTo(AccountType.BANK.defaultId) }
-        binding.pillToCash.setOnClickListener { selectTransferTo(AccountType.CASH.defaultId) }
-        binding.pillToCoins.setOnClickListener { selectTransferTo(AccountType.COINS.defaultId) }
+        binding.pillToBank.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferTo(AccountType.BANK.defaultId) }
+        binding.pillToCash.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferTo(AccountType.CASH.defaultId) }
+        binding.pillToCoins.setOnClickListener { v -> v.hapticTick(); v.popBounce(1.05f); selectTransferTo(AccountType.COINS.defaultId) }
 
-        binding.btnSwapAccounts.setOnClickListener {
+        binding.btnSwapAccounts.setOnClickListener { v ->
+            v.hapticTick()
+            v.animate().cancel()
+            v.animate().rotationBy(180f).setDuration(240L).start()
             hideSystemKeyboard()
             val prevFrom = selectedAccountId
             selectedAccountId = selectedToAccountId
@@ -396,48 +419,67 @@ class AddEditTransactionBottomSheet : DialogFragment() {
             binding.key9 to '9'
         )
         digitButtons.forEach { (button, digit) ->
-            button.setOnClickListener {
+            button.attachBouncePress(0.91f)
+            button.setOnClickListener { v ->
+                v.hapticTick()
                 hideSystemKeyboard()
                 calculator.inputDigit(digit)
                 refreshAmountDisplay()
             }
         }
 
-        binding.keyDot.setOnClickListener {
+        listOf(
+            binding.keyDot,
+            binding.keyPlus,
+            binding.keyMinus,
+            binding.keyBackspace,
+            binding.keyClear,
+            binding.keySubmit
+        ).forEach { it.attachBouncePress(0.91f) }
+
+        binding.keyDot.setOnClickListener { v ->
+            v.hapticTick()
             hideSystemKeyboard()
             calculator.inputDecimal()
             refreshAmountDisplay()
         }
 
-        binding.keyPlus.setOnClickListener {
+        binding.keyPlus.setOnClickListener { v ->
+            v.hapticTick()
             hideSystemKeyboard()
             calculator.inputOperator('+')
             refreshAmountDisplay()
         }
 
-        binding.keyMinus.setOnClickListener {
+        binding.keyMinus.setOnClickListener { v ->
+            v.hapticTick()
             hideSystemKeyboard()
             calculator.inputOperator('-')
             refreshAmountDisplay()
         }
 
-        binding.keyBackspace.setOnClickListener {
+        binding.keyBackspace.setOnClickListener { v ->
+            v.hapticTick()
             hideSystemKeyboard()
             calculator.backspace()
             refreshAmountDisplay()
         }
 
-        binding.keyClear.setOnClickListener {
+        binding.keyClear.setOnClickListener { v ->
+            v.hapticTick()
             hideSystemKeyboard()
             calculator.clear()
             refreshAmountDisplay()
+            binding.tvAmountDisplay.microPulse()
         }
 
-        binding.keySubmit.setOnClickListener {
+        binding.keySubmit.setOnClickListener { v ->
+            v.hapticTick()
             hideSystemKeyboard()
             if (calculator.hasOperator()) {
                 calculator.evaluateAndCollapse()
                 refreshAmountDisplay()
+                binding.tvAmountDisplay.microPulse()
             } else {
                 submitTransaction()
             }

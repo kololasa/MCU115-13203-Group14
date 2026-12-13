@@ -20,6 +20,9 @@ import com.example.accountingprogram.ui.AccountingViewModel
 import com.example.accountingprogram.ui.ChartBreakdownItem
 import com.example.accountingprogram.ui.view.PieSlice
 import com.example.accountingprogram.util.Formatters
+import com.example.accountingprogram.util.UiMotion.attachBouncePress
+import com.example.accountingprogram.util.UiMotion.hapticTick
+import com.example.accountingprogram.util.UiMotion.slideHint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -55,12 +58,31 @@ class ChartsFragment : Fragment() {
         binding.rvChartBreakdown.layoutManager = LinearLayoutManager(requireContext())
         binding.rvChartBreakdown.adapter = breakdownAdapter
 
-        binding.btnChartPrevMonth.setOnClickListener { viewModel.previousMonth() }
-        binding.btnChartNextMonth.setOnClickListener { viewModel.nextMonth() }
+        binding.btnChartPrevMonth.attachBouncePress(0.90f)
+        binding.btnChartNextMonth.attachBouncePress(0.90f)
+        binding.btnChartPrevMonth.setOnClickListener { v ->
+            v.hapticTick()
+            binding.tvChartYearMonth.slideHint(-1)
+            viewModel.previousMonth()
+        }
+        binding.btnChartNextMonth.setOnClickListener { v ->
+            v.hapticTick()
+            binding.tvChartYearMonth.slideHint(1)
+            viewModel.nextMonth()
+        }
 
-        binding.tabModeExpense.setOnClickListener { setMode(ChartMode.EXPENSE) }
-        binding.tabModeIncome.setOnClickListener { setMode(ChartMode.INCOME) }
-        binding.tabModeAssets.setOnClickListener { setMode(ChartMode.ASSETS) }
+        binding.tabModeExpense.setOnClickListener { v ->
+            v.hapticTick()
+            setMode(ChartMode.EXPENSE)
+        }
+        binding.tabModeIncome.setOnClickListener { v ->
+            v.hapticTick()
+            setMode(ChartMode.INCOME)
+        }
+        binding.tabModeAssets.setOnClickListener { v ->
+            v.hapticTick()
+            setMode(ChartMode.ASSETS)
+        }
         updateModeTabs(currentMode.value)
 
         observeState()

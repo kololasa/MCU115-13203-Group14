@@ -11,6 +11,7 @@ import com.example.accountingprogram.databinding.ItemChartBreakdownBinding
 import com.example.accountingprogram.ui.ChartBreakdownItem
 import com.example.accountingprogram.util.CategoryIconCatalog
 import com.example.accountingprogram.util.Formatters
+import com.example.accountingprogram.util.UiMotion.animateProgressTo
 
 class ChartBreakdownAdapter :
     ListAdapter<ChartBreakdownItem, ChartBreakdownAdapter.ViewHolder>(DiffCallback) {
@@ -44,7 +45,7 @@ class ChartBreakdownAdapter :
             binding.tvSubtitle.text = item.subtitle
 
             binding.progressShare.setIndicatorColor(item.colorInt)
-            binding.progressShare.progress = (item.percentage * 1000f).toInt().coerceIn(0, 1000)
+            binding.progressShare.animateProgressTo((item.percentage * 1000f).toInt().coerceIn(0, 1000))
         }
     }
 

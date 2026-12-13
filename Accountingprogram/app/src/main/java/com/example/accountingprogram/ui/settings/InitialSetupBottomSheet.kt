@@ -23,6 +23,8 @@ import com.example.accountingprogram.reminder.AppPreferences
 import com.example.accountingprogram.reminder.ReminderScheduler
 import com.example.accountingprogram.ui.AccountingViewModel
 import com.example.accountingprogram.util.Formatters
+import com.example.accountingprogram.util.UiMotion.attachBouncePress
+import com.example.accountingprogram.util.UiMotion.hapticTick
 
 class InitialSetupBottomSheet : DialogFragment() {
 
@@ -129,7 +131,11 @@ class InitialSetupBottomSheet : DialogFragment() {
             ).show()
         }
 
-        binding.btnFinishSetup.setOnClickListener { saveAndFinish() }
+        binding.btnFinishSetup.attachBouncePress(0.96f)
+        binding.btnFinishSetup.setOnClickListener { v ->
+            v.hapticTick()
+            saveAndFinish()
+        }
 
         binding.btnSkipSetup.setOnClickListener {
             viewModel.markOnboardingCompleted()
