@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- 日系溫潤奶油風 (Warm Cream & Caramel Light Palette) -->
+    <color name="brand_primary">#C87D55</color>
+    <color name="brand_primary_dark">#A96441</color>
+    <color name="brand_primary_container">#F5E4D6</color>
+    <color name="brand_on_primary">#FFFDF9</color>
+    <color name="brand_on_primary_container">#5C3A26</color>
+
+    <color name="app_background">#FBF7F0</color>
+    <color name="card_surface">#FFFFFF</color>
+    <color name="card_surface_subtle">#F3EBE0</color>
+    <color name="divider_color">#EAE0D2</color>
+
+    <color name="text_primary">#2F2621</color>
+    <color name="text_secondary">#8C7D72</color>
+    <color name="text_hint">#B8ABA0</color>
+
+    <!-- Semantic Accounting Colors (Warm Coral & Forest Matcha) -->
+    <color name="expense_color">#D96B5C</color>
+    <color name="expense_soft_bg">#FCEBE8</color>
+    <color name="income_color">#4E9A74</color>
+    <color name="income_soft_bg">#E4F3EB</color>
+
+    <!-- Account Accent Colors (Morandi Japanese Tones) -->
+    <color name="account_bank">#5B8FB9</color>
+    <color name="account_bank_soft">#E6F0F8</color>
+    <color name="account_cash">#5A9E7C</color>
+    <color name="account_cash_soft">#E5F4EC</color>
+    <color name="account_coins">#D99B4E</color>
+    <color name="account_coins_soft">#FBF0DF</color>
+
+    <!-- Keypad Colors -->
+    <color name="keypad_bg">#F2E9DC</color>
+    <color name="keypad_key_bg">#FFFDF9</color>
+    <color name="keypad_op_bg">#E8DAC8</color>
+    <color name="keypad_op_text">#6B4B35</color>
+    <color name="keypad_action_bg">#C87D55</color>
+    <color name="keypad_action_text">#FFFDF9</color>
+
+    <!-- Chart Empty Ring & Bottom Nav -->
+    <color name="chart_empty_ring">#EAE0D2</color>
+    <color name="nav_active_indicator">#F5E4D6</color>
+</resources>

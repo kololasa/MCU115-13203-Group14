@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 溫潤深夜拿鐵風 (Warm Espresso Dark Palette) -->
+    <color name="brand_primary">#DDA07A</color>
+    <color name="brand_primary_dark">#B97B56</color>
+    <color name="brand_primary_container">#463125</color>
+    <color name="brand_on_primary">#221813</color>
+    <color name="brand_on_primary_container">#F8E5D7</color>
+
+    <color name="app_background">#1B1714</color>
+    <color name="card_surface">#26211D</color>
+    <color name="card_surface_subtle">#322B26</color>
+    <color name="divider_color">#3E352F</color>
+
+    <color name="text_primary">#F6EFE7</color>
+    <color name="text_secondary">#ABA095</color>
+    <color name="text_hint">#766B62</color>
+
+    <!-- Semantic Accounting Colors -->
+    <color name="expense_color">#EB8476</color>
+    <color name="expense_soft_bg">#3D2522</color>
+    <color name="income_color">#6EC096</color>
+    <color name="income_soft_bg">#1F362B</color>
+
+    <!-- Account Soft Tints -->
+    <color name="account_bank">#76A8D1</color>
+    <color name="account_bank_soft">#22303D</color>
+    <color name="account_cash">#6EC096</color>
+    <color name="account_cash_soft">#1F352B</color>
+    <color name="account_coins">#E7B26B</color>
+    <color name="account_coins_soft">#3C301F</color>
+
+    <!-- Keypad Colors -->
+    <color name="keypad_bg">#161210</color>
+    <color name="keypad_key_bg">#29231F</color>
+    <color name="keypad_op_bg">#3A2E26</color>
+    <color name="keypad_op_text">#E8C2A8</color>
+    <color name="keypad_action_bg">#C87D55</color>
+    <color name="keypad_action_text">#FFFDF9</color>
+
+    <!-- Chart Empty Ring & Bottom Nav -->
+    <color name="chart_empty_ring">#3E352F</color>
+    <color name="nav_active_indicator">#463125</color>
+</resources>

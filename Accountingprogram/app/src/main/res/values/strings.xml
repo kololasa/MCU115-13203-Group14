@@ -1,0 +1,141 @@
+<resources>
+    <string name="app_name">簡單記帳</string>
+
+    <!-- Navigation -->
+    <string name="nav_transactions">明細</string>
+    <string name="nav_accounts">帳戶</string>
+    <string name="nav_charts">圖表</string>
+    <string name="nav_settings">設定</string>
+
+    <!-- Common -->
+    <string name="expense">支出</string>
+    <string name="income">收入</string>
+    <string name="net_balance">結餘</string>
+    <string name="total_assets">總資產</string>
+    <string name="quick_add">記一筆</string>
+    <string name="save">完成</string>
+    <string name="cancel">取消</string>
+    <string name="delete">刪除</string>
+    <string name="confirm">確定</string>
+    <string name="today">本月</string>
+
+    <!-- Transactions -->
+    <string name="empty_transactions_title">本月還沒有任何紀錄</string>
+    <string name="empty_transactions_subtitle">點擊右下角「記一筆」開始記錄收支</string>
+    <string name="monthly_expense">本月支出</string>
+    <string name="monthly_income">本月收入</string>
+    <string name="monthly_net">本月結餘</string>
+
+    <!-- Accounts -->
+    <string name="accounts_title">資產帳戶</string>
+    <string name="accounts_subtitle">點擊帳戶卡片可調整目前餘額</string>
+    <string name="edit_balance_title">調整「%1$s」餘額</string>
+    <string name="edit_balance_hint">輸入目前餘額（例：15000 或 125.5）</string>
+    <string name="invalid_amount_error">請輸入有效的金額</string>
+
+    <!-- Charts -->
+    <string name="charts_title">統計圖表</string>
+    <string name="chart_mode_expense">支出分類</string>
+    <string name="chart_mode_income">收入分類</string>
+    <string name="chart_mode_assets">資產分布</string>
+    <string name="empty_chart_data">尚無統計資料</string>
+
+    <!-- Add / Edit Entry -->
+    <string name="add_transaction_title">快速記帳</string>
+    <string name="edit_transaction_title">編輯紀錄</string>
+    <string name="note_hint">寫點備註（選填）...</string>
+    <string name="add_custom_category">自訂分類</string>
+    <string name="new_category_title">新增自訂分類</string>
+    <string name="new_category_name_hint">分類名稱（例如：寵物、健身）</string>
+    <string name="choose_icon">選擇圖示</string>
+    <string name="choose_color">選擇顏色</string>
+    <string name="delete_confirm_title">確定刪除此筆紀錄？</string>
+    <string name="delete_confirm_message">刪除後將自動回推並修正「%1$s」的帳戶餘額。</string>
+    <string name="amount_must_be_positive">金額必須大於 0</string>
+
+    <!-- Initial Onboarding Setup -->
+    <string name="onboarding_title">歡迎使用簡單記帳</string>
+    <string name="onboarding_subtitle">先設定三個帳戶的初始金額，讓總資產一開始就精準對帳</string>
+    <string name="onboarding_bank_hint">例如：50000</string>
+    <string name="onboarding_cash_hint">例如：3000</string>
+    <string name="onboarding_coins_hint">例如：250</string>
+    <string name="onboarding_reminder_label">開啟每日記帳提醒</string>
+    <string name="onboarding_start_btn">完成設定，開始記帳</string>
+    <string name="onboarding_skip_btn">先略過，之後再設定</string>
+    <string name="initial_setup_saved">初始金額與設定已儲存</string>
+
+    <!-- Daily Reminder Notifications -->
+    <string name="notification_channel_name">每日記帳提醒</string>
+    <string name="notification_channel_desc">在您設定的時間提醒記錄每日收支</string>
+    <string name="notification_title">簡單記帳提醒</string>
+    <string name="reminder_settings_title">每日記帳通知</string>
+    <string name="reminder_settings_subtitle">養成每天固定時間記帳的好習慣</string>
+    <string name="reminder_enable_title">啟用每日定時提醒</string>
+    <string name="reminder_time_label">提醒時間</string>
+    <string name="reminder_message_label">自訂提醒內容</string>
+    <string name="reminder_message_hint">今天花費記帳了嗎？花 10 秒記錄一下今天的收支吧！</string>
+    <string name="reminder_test_btn">立即發送測試通知</string>
+    <string name="reminder_save_btn">儲存通知設定</string>
+    <string name="reminder_status_on">每天 %1$s 提醒</string>
+    <string name="reminder_status_off">尚未開啟提醒</string>
+    <string name="reminder_saved_toast">已設定每天 %1$s 提醒記帳</string>
+    <string name="reminder_disabled_toast">已關閉每日記帳提醒</string>
+    <string name="reminder_test_sent">已發送測試通知，請查看上方通知列</string>
+    <string name="reminder_permission_denied">未授與通知權限，請到系統設定開啟通知後再試</string>
+    <string name="rerun_initial_setup">初始金額設定</string>
+
+    <!-- Settings Page -->
+    <string name="settings_title">設定</string>
+    <string name="settings_subtitle">自訂提醒、初始餘額與介面風格</string>
+    <string name="settings_section_accounting">記帳與通知</string>
+    <string name="settings_section_appearance">外觀與顯示</string>
+    <string name="settings_section_data">資料管理</string>
+    <string name="settings_theme_title">介面主題</string>
+    <string name="theme_system">跟隨系統</string>
+    <string name="theme_light">淺色奶油風</string>
+    <string name="theme_dark">深色拿鐵風</string>
+    <string name="settings_reset_title">重置所有記帳資料</string>
+    <string name="settings_reset_subtitle">清空全部收支紀錄，並將三個帳戶歸零</string>
+    <string name="settings_reset_confirm_title">確定重置所有資料？</string>
+    <string name="settings_reset_confirm_message">此動作將刪除所有記帳明細並將銀行存款、實體現金、零錢餘額歸零，且無法復原。</string>
+    <string name="settings_reset_done">已重置全部記帳資料</string>
+    <string name="close">關閉</string>
+
+    <!-- Transfer -->
+    <string name="transfer">轉帳</string>
+    <string name="transfer_from_label">轉出帳戶</string>
+    <string name="transfer_to_label">轉入帳戶</string>
+    <string name="transfer_same_account_error">轉出與轉入帳戶不能相同</string>
+    <string name="transfer_swap">對調帳戶</string>
+    <string name="delete_transfer_confirm_message">刪除後將自動回推「%1$s」與「%2$s」的帳戶餘額。</string>
+
+    <!-- Monthly Budget -->
+    <string name="budget_settings_title">每月支出預算</string>
+    <string name="budget_not_set">尚未設定月預算</string>
+    <string name="budget_set_prompt">設定月預算</string>
+    <string name="budget_dialog_title">設定每月支出預算</string>
+    <string name="budget_dialog_hint">輸入金額（輸入 0 或留空代表取消預算）</string>
+    <string name="budget_saved_toast">已更新每月支出預算</string>
+    <string name="budget_cleared_toast">已取消每月預算設定</string>
+
+    <!-- Search & Filter -->
+    <string name="search_transactions_hint">搜尋備註或分類…</string>
+    <string name="search_button_desc">搜尋與篩選</string>
+    <string name="filter_all">全部</string>
+    <string name="filter_only_expense">僅支出</string>
+    <string name="filter_only_income">僅收入</string>
+    <string name="filter_only_transfer">僅轉帳</string>
+    <string name="empty_search_title">找不到符合條件的紀錄</string>
+    <string name="empty_search_subtitle">試著換個關鍵字或清除篩選條件</string>
+
+    <!-- Swipe Undo -->
+    <string name="deleted_snackbar">已刪除「%1$s」</string>
+    <string name="undo">復原</string>
+
+    <!-- CSV Export -->
+    <string name="settings_export_csv_title">匯出 CSV 帳本報表</string>
+    <string name="settings_export_csv_subtitle">匯出全部紀錄，可用 Excel 或 Google 試算表開啟</string>
+    <string name="export_csv_empty">目前尚無任何記帳紀錄可匯出</string>
+    <string name="export_csv_success">已成功匯出 %1$d 筆紀錄至 CSV</string>
+    <string name="export_csv_failed">匯出失敗，請重試</string>
+</resources>
