@@ -154,10 +154,15 @@ class TransactionAdapter(
                 category.name
             }
 
-            binding.tvAccountSubtitle.text = if (tx.type == TransactionType.TRANSFER && item.toAccount != null) {
-                "${shortAccountName(account.type)} → ${shortAccountName(item.toAccount.type)}"
+            val baseSubtitle = if (tx.type == TransactionType.TRANSFER && item.toAccount != null) {
+                "${account.name} → ${item.toAccount.name}"
             } else {
-                shortAccountName(account.type)
+                account.name.ifBlank { shortAccountName(account.type) }
+            }
+            binding.tvAccountSubtitle.text = if (!tx.invoiceNumber.isNullOrBlank()) {
+                "$baseSubtitle · 發票 ${tx.invoiceNumber}"
+            } else {
+                baseSubtitle
             }
 
             when (tx.type) {

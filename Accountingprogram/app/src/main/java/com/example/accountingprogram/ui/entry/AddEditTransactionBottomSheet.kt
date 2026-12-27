@@ -1,6 +1,5 @@
 package com.example.accountingprogram.ui.entry
 
-import android.app.DatePickerDialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -13,8 +12,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -33,7 +30,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.example.accountingprogram.R
 import com.example.accountingprogram.data.AccountEntity
 import com.example.accountingprogram.data.AccountType
@@ -43,21 +39,20 @@ import com.example.accountingprogram.data.QuickTemplateWithDetails
 import com.example.accountingprogram.data.TransactionEntity
 import com.example.accountingprogram.data.TransactionType
 import com.example.accountingprogram.databinding.BottomSheetAddEditTransactionBinding
-import com.example.accountingprogram.databinding.DialogAddCategoryBinding
-import com.example.accountingprogram.databinding.ItemCategoryGridBinding
 import com.example.accountingprogram.ui.AccountingViewModel
+import com.example.accountingprogram.ui.components.showMuntjacAddCategorySheet
+import com.example.accountingprogram.ui.components.showMuntjacConfirmSheet
+import com.example.accountingprogram.ui.components.showMuntjacDatePickerSheet
+import com.example.accountingprogram.ui.components.showMuntjacInvoiceInputSheet
+import com.example.accountingprogram.ui.components.showMuntjacTextInputSheet
 import com.example.accountingprogram.ui.theme.AccountingTheme
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
-import com.example.accountingprogram.util.CategoryIconCatalog
 import com.example.accountingprogram.util.Formatters
-import com.example.accountingprogram.util.IconOption
 import com.example.accountingprogram.util.KeypadCalculator
 import com.example.accountingprogram.util.UiMotion.attachBouncePress
 import com.example.accountingprogram.util.UiMotion.hapticTick
 import com.example.accountingprogram.util.UiMotion.microPulse
 import com.example.accountingprogram.util.UiMotion.popBounce
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -75,6 +70,8 @@ class AddEditTransactionBottomSheet : DialogFragment() {
     private var selectedToAccountId: Long = AccountType.BANK.defaultId
     private var selectedCategoryId: Long = NO_ID
     private var selectedTimestampMillis: Long = System.currentTimeMillis()
+    private var selectedInvoiceNumber: String? = null
+    private val smartNoteSuggestions = MutableStateFlow<List<String>>(emptyList())
 
     private var accounts: List<AccountEntity> = emptyList()
     private var expenseCategories: List<CategoryEntity> = emptyList()
@@ -101,6 +98,7 @@ class AddEditTransactionBottomSheet : DialogFragment() {
                 }
                 selectedCategoryId = args.getLong(ARG_CATEGORY_ID, NO_ID)
                 selectedTimestampMillis = args.getLong(ARG_TIMESTAMP, System.currentTimeMillis())
+                selectedInvoiceNumber = args.getString(ARG_INVOICE_NUMBER)?.takeIf { it.isNotBlank() }
                 calculator.setInitialAmountCents(args.getLong(ARG_AMOUNT_CENTS, 0L))
             } else if (selectedType == TransactionType.TRANSFER) {
                 selectedAccountId = AccountType.BANK.defaultId
@@ -154,6 +152,7 @@ class AddEditTransactionBottomSheet : DialogFragment() {
 
         setupHeaderAndInputs()
         setupQuickTemplatesBar()
+        setupSmartNotesBar()
         setupCategoryGrid()
         setupKeypad()
         observeCategories()
@@ -163,6 +162,7 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         refreshModeLayout()
         refreshAmountDisplay()
         refreshDateChip()
+        refreshInvoiceChip()
     }
 
     private fun setupHeaderAndInputs() {
@@ -191,8 +191,17 @@ class AddEditTransactionBottomSheet : DialogFragment() {
 
         // Dynamic account pills & action controls
         listOf(
-            binding.pillDate, binding.btnSwapAccounts
+            binding.pillDate, binding.pillInvoice, binding.btnSwapAccounts
         ).forEach { it.attachBouncePress(0.93f) }
+
+        binding.pillInvoice.setOnClickListener { v ->
+            v.hapticTick()
+            hideSystemKeyboard()
+            showMuntjacInvoiceInputSheet(currentInvoice = selectedInvoiceNumber) { normalized ->
+                selectedInvoiceNumber = normalized
+                refreshInvoiceChip()
+            }
+        }
 
         binding.btnSwapAccounts.setOnClickListener { v ->
             v.hapticTick()
@@ -250,6 +259,8 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         binding.layoutCategorySection.isVisible = !isTransfer
         binding.layoutTransferPanel.isVisible = isTransfer
         binding.groupSingleAccountPills.isVisible = !isTransfer
+        binding.pillInvoice.isVisible = selectedType == TransactionType.EXPENSE
+        binding.composeSmartNotes.isVisible = !isTransfer
 
         binding.tvAccountSectionLabel.text = if (selectedType == TransactionType.INCOME) {
             "入帳帳戶"
@@ -373,64 +384,45 @@ class AddEditTransactionBottomSheet : DialogFragment() {
             }
         }
 
-        val inputLayout = TextInputLayout(ctx).apply {
-            hint = "範本名稱（例：早餐、通勤捷運、拿鐵）"
-            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-        }
-        val editText = TextInputEditText(ctx).apply {
-            setText(suggestedName)
-            selectAll()
-        }
-        inputLayout.addView(editText)
-        val container = FrameLayout(ctx).apply {
-            val padH = (20 * resources.displayMetrics.density).toInt()
-            val padT = (12 * resources.displayMetrics.density).toInt()
-            setPadding(padH, padT, padH, 0)
-            addView(inputLayout)
-        }
-
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle("存為常用快速範本")
-            .setView(container)
-            .setPositiveButton(R.string.confirm) { _, _ ->
-                val name = editText.text?.toString()?.trim().orEmpty()
-                if (name.isEmpty()) {
-                    Toast.makeText(ctx, "請輸入範本名稱", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val catId = if (selectedType == TransactionType.TRANSFER) {
-                    AccountingRepository.TRANSFER_CATEGORY_ID
-                } else {
-                    val cats = if (selectedType == TransactionType.INCOME) incomeCategories else expenseCategories
-                    selectedCategoryId.takeIf { it != NO_ID } ?: cats.firstOrNull()?.id ?: 1L
-                }
-                viewModel.saveQuickTemplate(
-                    name = name,
-                    type = selectedType,
-                    amountCents = currentAmount,
-                    accountId = selectedAccountId,
-                    toAccountId = if (selectedType == TransactionType.TRANSFER) selectedToAccountId else null,
-                    categoryId = catId,
-                    note = note
-                ) {
-                    if (isAdded) {
-                        Toast.makeText(ctx, "已儲存常用範本「$name」", Toast.LENGTH_SHORT).show()
-                    }
+        showMuntjacTextInputSheet(
+            title = "存為常用快速範本",
+            subtitle = "下次點一下範本就能 2 秒帶入分類、帳戶與金額",
+            label = "範本名稱（例：早餐、拿鐵、捷運）",
+            initialValue = suggestedName,
+            suggestions = listOf("早餐", "午餐", "咖啡", "通勤捷運", "手搖飲"),
+            confirmText = "儲存範本"
+        ) { name ->
+            val catId = if (selectedType == TransactionType.TRANSFER) {
+                AccountingRepository.TRANSFER_CATEGORY_ID
+            } else {
+                val cats = if (selectedType == TransactionType.INCOME) incomeCategories else expenseCategories
+                selectedCategoryId.takeIf { it != NO_ID } ?: cats.firstOrNull()?.id ?: 1L
+            }
+            viewModel.saveQuickTemplate(
+                name = name,
+                type = selectedType,
+                amountCents = currentAmount,
+                accountId = selectedAccountId,
+                toAccountId = if (selectedType == TransactionType.TRANSFER) selectedToAccountId else null,
+                categoryId = catId,
+                note = note
+            ) {
+                if (isAdded) {
+                    Toast.makeText(ctx, "已儲存常用範本「$name」", Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        }
     }
 
     private fun confirmDeleteTemplate(item: QuickTemplateWithDetails) {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("刪除常用範本？")
-            .setMessage("確定要刪除「${item.template.name}」範本嗎？")
-            .setPositiveButton(R.string.delete) { _, _ ->
-                viewModel.deleteQuickTemplate(item.template.id)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        showMuntjacConfirmSheet(
+            title = "刪除常用範本？",
+            message = "確定要刪除「${item.template.name}」範本嗎？",
+            confirmText = "確定刪除",
+            isDestructive = true
+        ) {
+            viewModel.deleteQuickTemplate(item.template.id)
+        }
     }
 
     private fun refreshAccountPills() {
@@ -488,12 +480,70 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         populateContainer(binding.containerToAccounts, selectedToAccountId, 38) { selectTransferTo(it) }
     }
 
+    private fun setupSmartNotesBar() {
+        binding.composeSmartNotes.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        binding.composeSmartNotes.setContent {
+            AccountingTheme {
+                val suggestions by smartNoteSuggestions.collectAsState()
+                SmartNoteChipsBar(
+                    suggestions = suggestions,
+                    onSelectNote = { note ->
+                        binding.etNote.setText(note)
+                        binding.etNote.setSelection(note.length)
+                    }
+                )
+            }
+        }
+    }
+
+    private fun refreshSmartNoteSuggestions() {
+        if (selectedType == TransactionType.TRANSFER || selectedCategoryId == NO_ID) {
+            smartNoteSuggestions.value = emptyList()
+            return
+        }
+        val history = viewModel.frequentNotesForCategory(selectedCategoryId)
+        if (history.isNotEmpty()) {
+            smartNoteSuggestions.value = history
+            return
+        }
+        val currentCats = if (selectedType == TransactionType.INCOME) incomeCategories else expenseCategories
+        val iconKey = currentCats.firstOrNull { it.id == selectedCategoryId }?.iconKey
+        smartNoteSuggestions.value = when (iconKey) {
+            "food" -> listOf("早餐", "午餐", "晚餐", "便當", "宵夜")
+            "coffee" -> listOf("美式", "拿鐵", "手搖飲", "超商咖啡")
+            "transport" -> listOf("捷運", "公車", "加油", "高鐵", "計程車")
+            "shopping" -> listOf("日用品", "網購", "服飾", "超商")
+            "entertainment" -> listOf("電影", "串流訂閱", "聚餐", "遊戲")
+            "salary" -> listOf("月薪", "加班費", "津貼")
+            else -> emptyList()
+        }
+    }
+
+    private fun refreshInvoiceChip() {
+        val ctx = requireContext()
+        val inv = selectedInvoiceNumber
+        if (inv.isNullOrBlank()) {
+            binding.pillInvoice.text = "發票"
+            binding.pillInvoice.setBackgroundResource(R.drawable.bg_account_pill_outline)
+            binding.pillInvoice.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+            binding.pillInvoice.setTypeface(null, Typeface.NORMAL)
+        } else {
+            binding.pillInvoice.text = inv
+            binding.pillInvoice.setBackgroundResource(R.drawable.bg_account_pill_selected)
+            binding.pillInvoice.setTextColor(ContextCompat.getColor(ctx, R.color.brand_primary))
+            binding.pillInvoice.setTypeface(null, Typeface.BOLD)
+        }
+    }
+
     private fun setupCategoryGrid() {
         categoryAdapter = CategoryGridAdapter(
             onCategorySelected = { category ->
                 hideSystemKeyboard()
                 selectedCategoryId = category.id
                 categoryAdapter.setSelectedId(category.id)
+                refreshSmartNoteSuggestions()
             },
             onAddCustomClicked = {
                 hideSystemKeyboard()
@@ -546,6 +596,7 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         val matched = currentList.firstOrNull { it.id == selectedCategoryId } ?: currentList.first()
         selectedCategoryId = matched.id
         categoryAdapter.submitData(currentList, selectedCategoryId)
+        refreshSmartNoteSuggestions()
     }
 
     private fun setupKeypad() {
@@ -668,19 +719,13 @@ class AddEditTransactionBottomSheet : DialogFragment() {
 
     private fun showDatePicker() {
         val cal = Calendar.getInstance().apply { timeInMillis = selectedTimestampMillis }
-        DatePickerDialog(
-            requireContext(),
-            { _, year, month, dayOfMonth ->
-                cal.set(Calendar.YEAR, year)
-                cal.set(Calendar.MONTH, month)
-                cal.set(Calendar.DAY_OF_MONTH, dayOfMonth)
-                selectedTimestampMillis = cal.timeInMillis
-                refreshDateChip()
-            },
-            cal.get(Calendar.YEAR),
-            cal.get(Calendar.MONTH),
-            cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        showMuntjacDatePickerSheet(initialTimestampMillis = selectedTimestampMillis) { year, month, dayOfMonth ->
+            cal.set(Calendar.YEAR, year)
+            cal.set(Calendar.MONTH, month)
+            cal.set(Calendar.DAY_OF_MONTH, dayOfMonth)
+            selectedTimestampMillis = cal.timeInMillis
+            refreshDateChip()
+        }
     }
 
     private fun submitTransaction() {
@@ -711,6 +756,7 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         }
 
         val note = binding.etNote.text?.toString().orEmpty()
+        val effectiveInvoice = if (selectedType == TransactionType.EXPENSE) selectedInvoiceNumber else null
         if (editingTransactionId == NO_ID) {
             viewModel.addTransaction(
                 type = selectedType,
@@ -719,7 +765,8 @@ class AddEditTransactionBottomSheet : DialogFragment() {
                 categoryId = effectiveCategoryId,
                 note = note,
                 timestampMillis = selectedTimestampMillis,
-                toAccountId = effectiveToAccountId
+                toAccountId = effectiveToAccountId,
+                invoiceNumber = effectiveInvoice
             )
         } else {
             viewModel.updateTransaction(
@@ -731,7 +778,8 @@ class AddEditTransactionBottomSheet : DialogFragment() {
                     categoryId = effectiveCategoryId,
                     note = note,
                     timestampMillis = selectedTimestampMillis,
-                    toAccountId = effectiveToAccountId
+                    toAccountId = effectiveToAccountId,
+                    invoiceNumber = effectiveInvoice
                 )
             )
         }
@@ -751,15 +799,15 @@ class AddEditTransactionBottomSheet : DialogFragment() {
             getString(R.string.delete_confirm_message, accountDisplayName(selectedAccountId))
         }
 
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.delete_confirm_title)
-            .setMessage(message)
-            .setPositiveButton(R.string.delete) { _, _ ->
-                viewModel.deleteTransaction(editingTransactionId)
-                dismiss()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        showMuntjacConfirmSheet(
+            title = getString(R.string.delete_confirm_title),
+            message = message,
+            confirmText = getString(R.string.delete),
+            isDestructive = true
+        ) {
+            viewModel.deleteTransaction(editingTransactionId)
+            dismiss()
+        }
     }
 
     private fun accountDisplayName(id: Long): String =
@@ -774,77 +822,16 @@ class AddEditTransactionBottomSheet : DialogFragment() {
             ?: if (currentId == AccountType.BANK.defaultId) AccountType.CASH.defaultId else AccountType.BANK.defaultId
 
     private fun showAddCustomCategoryDialog() {
-        val ctx = requireContext()
-        val dialogBinding = DialogAddCategoryBinding.inflate(LayoutInflater.from(ctx))
-
-        var chosenColor = CategoryIconCatalog.selectableColors.first()
-        var chosenIcon = CategoryIconCatalog.selectableIcons.first()
-
-        val colorViews = mutableListOf<Pair<Int, FrameLayout>>()
-        val density = resources.displayMetrics.density
-
-        fun refreshColorSelection() {
-            for ((colorInt, frame) in colorViews) {
-                val isSelected = colorInt == chosenColor
-                frame.background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(colorInt)
-                    if (isSelected) {
-                        setStroke((3 * density).toInt(), ContextCompat.getColor(ctx, R.color.text_primary))
-                    }
-                }
+        showMuntjacAddCategorySheet { name, iconKey, colorInt ->
+            viewModel.addCustomCategory(
+                name = name,
+                type = selectedType,
+                iconKey = iconKey,
+                colorInt = colorInt
+            ) { newId ->
+                selectedCategoryId = newId
             }
         }
-
-        for (colorInt in CategoryIconCatalog.selectableColors) {
-            val circle = FrameLayout(ctx).apply {
-                val size = (34 * density).toInt()
-                val margin = (5 * density).toInt()
-                layoutParams = LinearLayout.LayoutParams(size, size).apply {
-                    setMargins(margin, margin, margin, margin)
-                }
-                setOnClickListener {
-                    chosenColor = colorInt
-                    refreshColorSelection()
-                    dialogBinding.rvIconPicker.adapter?.notifyDataSetChanged()
-                }
-            }
-            colorViews.add(colorInt to circle)
-            dialogBinding.containerColors.addView(circle)
-        }
-        refreshColorSelection()
-
-        val iconAdapter = IconPickerAdapter(
-            icons = CategoryIconCatalog.selectableIcons,
-            getSelectedKey = { chosenIcon.key },
-            getAccentColor = { chosenColor },
-            onSelect = { opt ->
-                chosenIcon = opt
-            }
-        )
-        dialogBinding.rvIconPicker.layoutManager = GridLayoutManager(ctx, 4)
-        dialogBinding.rvIconPicker.adapter = iconAdapter
-
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle(R.string.new_category_title)
-            .setView(dialogBinding.root)
-            .setPositiveButton(R.string.confirm) { _, _ ->
-                val name = dialogBinding.etCategoryName.text?.toString()?.trim().orEmpty()
-                if (name.isEmpty()) {
-                    Toast.makeText(ctx, "請輸入分類名稱", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                viewModel.addCustomCategory(
-                    name = name,
-                    type = selectedType,
-                    iconKey = chosenIcon.key,
-                    colorInt = chosenColor
-                ) { newId ->
-                    selectedCategoryId = newId
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     private fun hideSystemKeyboard() {
@@ -858,55 +845,6 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         _binding = null
     }
 
-    private class IconPickerAdapter(
-        private val icons: List<IconOption>,
-        private val getSelectedKey: () -> String,
-        private val getAccentColor: () -> Int,
-        private val onSelect: (IconOption) -> Unit
-    ) : RecyclerView.Adapter<IconPickerAdapter.VH>() {
-
-        class VH(val binding: ItemCategoryGridBinding) : RecyclerView.ViewHolder(binding.root)
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val binding = ItemCategoryGridBinding.inflate(
-                LayoutInflater.from(parent.context),
-                parent,
-                false
-            )
-            return VH(binding)
-        }
-
-        override fun getItemCount(): Int = icons.size
-
-        override fun onBindViewHolder(holder: VH, position: Int) {
-            val opt = icons[position]
-            val selected = opt.key == getSelectedKey()
-            val accent = getAccentColor()
-            val ctx = holder.binding.root.context
-
-            holder.binding.tvName.text = opt.label
-            holder.binding.ivIcon.setImageResource(opt.resId)
-            holder.binding.ivIcon.scaleType = ImageView.ScaleType.FIT_CENTER
-
-            if (selected) {
-                holder.binding.rootItem.setBackgroundResource(R.drawable.bg_category_selected_box)
-                holder.binding.ivIcon.imageTintList = ColorStateList.valueOf(accent)
-                holder.binding.tvName.setTextColor(accent)
-            } else {
-                holder.binding.rootItem.setBackgroundResource(0)
-                holder.binding.ivIcon.imageTintList = ColorStateList.valueOf(
-                    ContextCompat.getColor(ctx, R.color.text_secondary)
-                )
-                holder.binding.tvName.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
-            }
-
-            holder.binding.root.setOnClickListener {
-                onSelect(opt)
-                notifyDataSetChanged()
-            }
-        }
-    }
-
     companion object {
         const val TAG = "AddEditTransactionBottomSheet"
         private const val NO_ID = -1L
@@ -918,6 +856,7 @@ class AddEditTransactionBottomSheet : DialogFragment() {
         private const val ARG_CATEGORY_ID = "arg_category_id"
         private const val ARG_NOTE = "arg_note"
         private const val ARG_TIMESTAMP = "arg_timestamp"
+        private const val ARG_INVOICE_NUMBER = "arg_invoice_number"
 
         fun newAddInstance(): AddEditTransactionBottomSheet = AddEditTransactionBottomSheet()
 
@@ -940,6 +879,7 @@ class AddEditTransactionBottomSheet : DialogFragment() {
                     putLong(ARG_CATEGORY_ID, tx.categoryId)
                     putString(ARG_NOTE, tx.note)
                     putLong(ARG_TIMESTAMP, tx.timestampMillis)
+                    putString(ARG_INVOICE_NUMBER, tx.invoiceNumber)
                 }
             }
         }

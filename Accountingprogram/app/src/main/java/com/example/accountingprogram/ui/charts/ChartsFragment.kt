@@ -47,6 +47,7 @@ class ChartsFragment : Fragment() {
     private lateinit var viewModel: AccountingViewModel
     private lateinit var breakdownAdapter: ChartBreakdownAdapter
     private val currentMode = MutableStateFlow(ChartMode.EXPENSE)
+    private var lastDisplayedItems: List<ChartBreakdownItem> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -78,6 +79,26 @@ class ChartsFragment : Fragment() {
 
         binding.rvChartBreakdown.layoutManager = LinearLayoutManager(requireContext())
         binding.rvChartBreakdown.adapter = breakdownAdapter
+
+        binding.pieChartMain.setOnSliceInteractionListener(
+            onSliceSelected = { /* Slice highlight handled inside PieChartView */ },
+            onCenterTapped = { selectedIdx ->
+                val mode = currentMode.value
+                if (selectedIdx != null && (mode == ChartMode.EXPENSE || mode == ChartMode.INCOME)) {
+                    val positiveItems = lastDisplayedItems.filter { it.amountCents > 0L }
+                    val item = positiveItems.getOrNull(selectedIdx)
+                    if (item != null && parentFragmentManager.findFragmentByTag(CategoryDrillDownBottomSheet.TAG) == null) {
+                        val txType = if (mode == ChartMode.EXPENSE) TransactionType.EXPENSE else TransactionType.INCOME
+                        CategoryDrillDownBottomSheet.newInstance(
+                            categoryId = item.id,
+                            categoryName = item.label,
+                            txType = txType,
+                            colorInt = item.colorInt
+                        ).show(parentFragmentManager, CategoryDrillDownBottomSheet.TAG)
+                    }
+                }
+            }
+        )
 
         binding.composeTrendPanel.setViewCompositionStrategy(
             ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
@@ -214,6 +235,7 @@ class ChartsFragment : Fragment() {
             ChartMode.TREND -> return
         }
 
+        lastDisplayedItems = items
         val slices = items
             .filter { it.amountCents > 0L }
             .map { PieSlice(it.label, it.amountCents.toFloat(), it.colorInt) }

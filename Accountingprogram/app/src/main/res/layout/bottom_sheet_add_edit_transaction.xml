@@ -344,7 +344,31 @@
                         android:textColorHint="@color/text_hint"
                         android:textSize="12sp" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/pill_invoice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_account_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:maxWidth="104dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:paddingHorizontal="10dp"
+                    android:text="發票"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
             </LinearLayout>
+
+            <!-- Smart Frequent Note Chips for 1-Tap Entry (Compose) -->
+            <androidx.compose.ui.platform.ComposeView
+                android:id="@+id/compose_smart_notes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

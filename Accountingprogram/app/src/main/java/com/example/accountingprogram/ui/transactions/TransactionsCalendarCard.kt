@@ -1,5 +1,6 @@
 package com.example.accountingprogram.ui.transactions
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -25,14 +27,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.accountingprogram.ui.theme.AccountingTheme
+import com.example.accountingprogram.ui.theme.MuntjacShapes
+import com.example.accountingprogram.ui.theme.MuntjacTheme
 import com.example.accountingprogram.util.DayCalendarSummary
 import java.util.Calendar
 import java.util.Locale
-
-private val ExpenseAccent = Color(0xFFC85A48)
-private val IncomeAccent = Color(0xFF4F6D56)
 
 @Composable
 fun TransactionsCalendarCard(
@@ -52,7 +55,7 @@ fun TransactionsCalendarCard(
             set(Calendar.MONTH, month - 1)
             set(Calendar.DAY_OF_MONTH, 1)
         }
-        val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - 1 // 0 = Sun .. 6 = Sat
+        val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - 1
         val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         val today = Calendar.getInstance()
         val todayDay = if (today.get(Calendar.YEAR) == year && today.get(Calendar.MONTH) + 1 == month) {
@@ -62,7 +65,9 @@ fun TransactionsCalendarCard(
         }
         Triple(firstDayOfWeek, daysInMonth, todayDay)
     }
-    val (leadingBlanks, daysInMonth, todayDay) = calendarMeta
+    val leadingBlanks = calendarMeta.first
+    val daysInMonth = calendarMeta.second
+    val todayDay = calendarMeta.third
     val totalCells = ((leadingBlanks + daysInMonth + 6) / 7) * 7
     val weeks = totalCells / 7
 
@@ -70,18 +75,17 @@ fun TransactionsCalendarCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = MuntjacShapes.Card,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .padding(horizontal = 12.dp, vertical = 12.dp)
         ) {
-            // Gamified Streak + No-Spend Header + Clear Day Chip
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -95,8 +99,8 @@ fun TransactionsCalendarCard(
                     )
                     MiniStatChip(
                         text = "無消費日 ${noSpendDays} 天",
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        containerColor = MuntjacTheme.colors.incomeSoft,
+                        contentColor = MuntjacTheme.colors.income
                     )
                 }
                 if (selectedDay != null) {
@@ -106,16 +110,15 @@ fun TransactionsCalendarCard(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(CircleShape)
                             .clickable { onSelectDay(null) }
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // Day-of-week header
             val weekLabels = listOf("日", "一", "二", "三", "四", "五", "六")
             Row(modifier = Modifier.fillMaxWidth()) {
                 weekLabels.forEachIndexed { idx, label ->
@@ -125,15 +128,14 @@ fun TransactionsCalendarCard(
                         textAlign = TextAlign.Center,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (idx == 0 || idx == 6) ExpenseAccent.copy(alpha = 0.85f)
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (idx == 0 || idx == 6) MuntjacTheme.colors.expense
+                        else MuntjacTheme.colors.secondaryTextAccessible
                     )
                 }
             }
 
             Spacer(Modifier.height(4.dp))
 
-            // Calendar Grid
             for (week in 0 until weeks) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -143,7 +145,7 @@ fun TransactionsCalendarCard(
                         val cellIndex = week * 7 + col
                         val day = cellIndex - leadingBlanks + 1
                         if (day !in 1..daysInMonth) {
-                            Spacer(modifier = Modifier.weight(1f).height(46.dp))
+                            Spacer(modifier = Modifier.weight(1f).height(48.dp))
                         } else {
                             val summary = dailySummaries[day]
                             val isSelected = selectedDay == day
@@ -172,16 +174,17 @@ private fun MiniStatChip(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(CircleShape)
             .background(containerColor)
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .padding(horizontal = 9.dp, vertical = 4.dp)
     ) {
         Text(
             text = text,
             color = contentColor,
             fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -197,7 +200,7 @@ private fun CalendarDayCell(
 ) {
     val bgColor = when {
         isSelected -> MaterialTheme.colorScheme.primary
-        summary != null && summary.transactionCount > 0 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        summary != null && summary.transactionCount > 0 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
         else -> Color.Transparent
     }
     val dayTextColor = when {
@@ -209,18 +212,18 @@ private fun CalendarDayCell(
     Column(
         modifier = modifier
             .padding(1.5.dp)
-            .height(46.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .height(48.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(bgColor)
             .then(
                 if (isToday && !isSelected) {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                    Modifier.border(1.2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
                 } else {
                     Modifier
                 }
             )
             .clickable(onClick = onClick)
-            .padding(vertical = 2.dp, horizontal = 1.dp),
+            .padding(vertical = 3.dp, horizontal = 1.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
@@ -239,7 +242,7 @@ private fun CalendarDayCell(
                     lineHeight = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else ExpenseAccent
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MuntjacTheme.colors.expense
                 )
             }
             if (summary.incomeCents > 0L) {
@@ -249,16 +252,19 @@ private fun CalendarDayCell(
                     lineHeight = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f) else IncomeAccent
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f) else MuntjacTheme.colors.income
                 )
             }
             if (summary.expenseCents == 0L && summary.incomeCents == 0L && summary.transactionCount > 0) {
                 Box(
                     modifier = Modifier
                         .padding(top = 4.dp)
-                        .height(4.dp)
+                        .size(4.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.primary
+                        )
                 )
             }
         }
@@ -272,5 +278,25 @@ private fun formatCompactCents(cents: Long): String {
         dollars >= 1_000 -> String.format(Locale.US, "%.1fk", dollars / 1_000.0)
         cents % 100L == 0L -> (cents / 100L).toString()
         else -> String.format(Locale.US, "%.0f", dollars)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, name = "Calendar Card Light")
+@Composable
+private fun TransactionsCalendarLightPreview() {
+    AccountingTheme(darkTheme = false) {
+        TransactionsCalendarCard(
+            year = 2026,
+            month = 12,
+            dailySummaries = mapOf(
+                3 to DayCalendarSummary(3, expenseCents = 35_000L, transactionCount = 2),
+                5 to DayCalendarSummary(5, incomeCents = 4_800_000L, expenseCents = 120_000L, transactionCount = 3),
+                14 to DayCalendarSummary(14, expenseCents = 18_500L, transactionCount = 1)
+            ),
+            selectedDay = 5,
+            streakDays = 7,
+            noSpendDays = 9,
+            onSelectDay = {}
+        )
     }
 }

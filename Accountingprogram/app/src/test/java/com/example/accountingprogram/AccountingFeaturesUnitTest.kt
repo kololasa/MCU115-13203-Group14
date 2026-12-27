@@ -9,12 +9,19 @@ import com.example.accountingprogram.data.RecurringRuleEntity
 import com.example.accountingprogram.data.TransactionEntity
 import com.example.accountingprogram.data.TransactionType
 import com.example.accountingprogram.data.TransactionWithDetails
+import com.example.accountingprogram.ui.CloudBackupUiState
 import com.example.accountingprogram.util.AccountingBackupPayload
 import com.example.accountingprogram.util.AccountingInsightsMath
 import com.example.accountingprogram.util.BudgetPacingStatus
+import com.example.accountingprogram.util.CloudBackupManager
+import com.example.accountingprogram.util.InvoicePeriod
+import com.example.accountingprogram.util.InvoicePrizeTier
+import com.example.accountingprogram.util.InvoiceWinningNumbers
 import com.example.accountingprogram.util.JsonBackupManager
 import com.example.accountingprogram.util.RecurringScheduleMath
+import com.example.accountingprogram.util.TaiwanInvoiceMatcher
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -178,7 +185,7 @@ class AccountingFeaturesUnitTest {
             accounts = listOf(bank, cash, card),
             categories = listOf(food, salary),
             transactions = listOf(
-                TransactionEntity(1L, TransactionType.EXPENSE, 15_000L, cash.id, food.id, "牛肉麵", 1_765_000_000_000L)
+                TransactionEntity(1L, TransactionType.EXPENSE, 15_000L, cash.id, food.id, "牛肉麵", 1_765_000_000_000L, invoiceNumber = "AB-12345678")
             ),
             recurringRules = listOf(
                 RecurringRuleEntity(
@@ -217,11 +224,83 @@ class AccountingFeaturesUnitTest {
         assertEquals(500_000L, restored.categories[0].monthlyBudgetCents)
         assertEquals(1, restored.transactions.size)
         assertEquals("牛肉麵", restored.transactions[0].note)
+        assertEquals("AB-12345678", restored.transactions[0].invoiceNumber)
         assertEquals(1, restored.recurringRules.size)
         assertEquals("Netflix", restored.recurringRules[0].title)
         assertEquals(1, restored.quickTemplates.size)
         assertEquals("早餐拿鐵", restored.quickTemplates[0].name)
 
         assertTrue(JsonBackupManager.deserialize("{invalid json").isFailure)
+    }
+
+    @Test
+    fun taiwanInvoiceMatcher_normalizesAndMatchesAllMofPrizeTiers() {
+        assertEquals("AB-12345678", TaiwanInvoiceMatcher.normalize("ab12345678"))
+        assertEquals("AB-12345678", TaiwanInvoiceMatcher.normalize(" AB - 12345678 "))
+        assertEquals("12345678", TaiwanInvoiceMatcher.normalize("12345678"))
+        assertNull(TaiwanInvoiceMatcher.normalize("12345"))
+        assertNull(TaiwanInvoiceMatcher.normalize("A1-12345678"))
+
+        val winning = InvoiceWinningNumbers(
+            specialPrize = "11111111",
+            grandPrize = "22222222",
+            firstPrizes = listOf("12345678", "87654321"),
+            extraSixPrizes = listOf("999")
+        )
+
+        // Special & Grand require all 8 digits; trailing 3 digits of Special do NOT win 6th prize
+        assertEquals(InvoicePrizeTier.SPECIAL, TaiwanInvoiceMatcher.matchInvoice("AA-11111111", winning))
+        assertNull(TaiwanInvoiceMatcher.matchInvoice("AA-99999111", winning))
+        assertEquals(InvoicePrizeTier.GRAND, TaiwanInvoiceMatcher.matchInvoice("BB-22222222", winning))
+
+        // First through Sixth prizes against firstPrizes
+        assertEquals(InvoicePrizeTier.FIRST, TaiwanInvoiceMatcher.matchInvoice("CC-12345678", winning))
+        assertEquals(InvoicePrizeTier.SECOND, TaiwanInvoiceMatcher.matchInvoice("CC-02345678", winning))
+        assertEquals(InvoicePrizeTier.THIRD, TaiwanInvoiceMatcher.matchInvoice("CC-00345678", winning))
+        assertEquals(InvoicePrizeTier.FOURTH, TaiwanInvoiceMatcher.matchInvoice("CC-00045678", winning))
+        assertEquals(InvoicePrizeTier.FIFTH, TaiwanInvoiceMatcher.matchInvoice("CC-00005678", winning))
+        assertEquals(InvoicePrizeTier.SIXTH, TaiwanInvoiceMatcher.matchInvoice("CC-00000678", winning))
+        assertEquals(InvoicePrizeTier.SIXTH, TaiwanInvoiceMatcher.matchInvoice("DD-00000999", winning))
+        assertNull(TaiwanInvoiceMatcher.matchInvoice("EE-00000000", winning))
+
+        // Bi-monthly period rollover
+        val decPeriod = InvoicePeriod.fromTimestamp(millisOf(2026, 12, 14))
+        assertEquals("2026年 11–12月", decPeriod.displayLabel)
+        assertEquals("2027年 1–2月", decPeriod.next().displayLabel)
+        assertEquals("2026年 9–10月", decPeriod.previous().displayLabel)
+        assertTrue(decPeriod.containsTimestamp(millisOf(2026, 11, 1)))
+    }
+
+    @Test
+    fun cloudBackupManager_inspectsBackupSummaryAndFormatsState() {
+        val payload = AccountingBackupPayload(
+            version = 1,
+            exportedAtMillis = millisOf(2026, 12, 14, 23),
+            monthlyBudgetCents = 2_000_000L,
+            accounts = listOf(bank, cash, card),
+            categories = listOf(food, salary),
+            transactions = listOf(
+                TransactionEntity(1L, TransactionType.EXPENSE, 12_000L, cash.id, food.id, "咖啡", millisOf(2026, 12, 14)),
+                TransactionEntity(2L, TransactionType.INCOME, 500_000L, bank.id, salary.id, "薪資", millisOf(2026, 12, 14))
+            ),
+            recurringRules = emptyList(),
+            quickTemplates = emptyList()
+        )
+        val rawJson = JsonBackupManager.serialize(payload)
+        val summary = CloudBackupManager.inspectBackupSummary(rawJson).getOrThrow()
+
+        assertEquals(3, summary.accountCount)
+        assertEquals(2, summary.categoryCount)
+        assertEquals(2, summary.transactionCount)
+        assertEquals(0, summary.recurringRuleCount)
+        assertTrue(CloudBackupManager.inspectBackupSummary("not-json").isFailure)
+
+        assertEquals("尚未備份", CloudBackupManager.formatSyncTimestamp(0L))
+        assertTrue(CloudBackupManager.formatSyncTimestamp(payload.exportedAtMillis).startsWith("2026/12/14"))
+
+        val unbound = CloudBackupUiState()
+        assertEquals(false, unbound.isBound)
+        val bound = CloudBackupUiState(boundUri = "content://drive/doc/1", displayName = "山羌記帳_雲端自動備份.json")
+        assertEquals(true, bound.isBound)
     }
 }

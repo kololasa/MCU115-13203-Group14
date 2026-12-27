@@ -9,14 +9,10 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Editable
-import android.text.InputType
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.NumberPicker
 import android.widget.TextView
 import android.widget.Toast
 import androidx.compose.runtime.collectAsState
@@ -38,7 +34,10 @@ import com.example.accountingprogram.data.TransactionType
 import com.example.accountingprogram.data.TransactionWithDetails
 import com.example.accountingprogram.databinding.FragmentTransactionsBinding
 import com.example.accountingprogram.ui.AccountingViewModel
+import com.example.accountingprogram.ui.components.showMuntjacBudgetSheet
+import com.example.accountingprogram.ui.components.showMuntjacYearMonthSheet
 import com.example.accountingprogram.ui.entry.AddEditTransactionBottomSheet
+import com.example.accountingprogram.ui.invoice.InvoiceCheckerBottomSheet
 import com.example.accountingprogram.ui.settings.ReminderSettingsBottomSheet
 import com.example.accountingprogram.ui.theme.AccountingTheme
 import com.example.accountingprogram.util.BudgetPacingInfo
@@ -51,10 +50,7 @@ import com.example.accountingprogram.util.UiMotion.attachBouncePress
 import com.example.accountingprogram.util.UiMotion.hapticTick
 import com.example.accountingprogram.util.UiMotion.popBounce
 import com.example.accountingprogram.util.UiMotion.slideHint
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -113,8 +109,18 @@ class TransactionsFragment : Fragment() {
             binding.btnToday,
             binding.btnSearch,
             binding.btnReminder,
+            binding.btnInvoiceChecker,
             binding.btnToggleCalendar
         ).forEach { it.attachBouncePress(0.90f) }
+
+        binding.btnInvoiceChecker.setOnClickListener { v ->
+            v.hapticTick()
+            v.popBounce(1.06f)
+            if (parentFragmentManager.findFragmentByTag(InvoiceCheckerBottomSheet.TAG) == null) {
+                InvoiceCheckerBottomSheet.newInstance()
+                    .show(parentFragmentManager, InvoiceCheckerBottomSheet.TAG)
+            }
+        }
 
         binding.btnPrevMonth.setOnClickListener { v ->
             v.hapticTick()
@@ -548,6 +554,7 @@ class TransactionsFragment : Fragment() {
             } else {
                 item.category.name.lowercase().contains(q) ||
                     tx.note.lowercase().contains(q) ||
+                    (tx.invoiceNumber?.lowercase()?.contains(q) == true) ||
                     item.account.name.lowercase().contains(q) ||
                     (item.toAccount?.name?.lowercase()?.contains(q) == true)
             }
@@ -606,90 +613,25 @@ class TransactionsFragment : Fragment() {
 
     private fun showBudgetDialog() {
         val ctx = requireContext()
-        val currentBudget = viewModel.monthlyBudgetCents.value
-        val inputLayout = TextInputLayout(ctx).apply {
-            hint = getString(R.string.budget_dialog_hint)
-            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+        showMuntjacBudgetSheet(
+            title = getString(R.string.budget_dialog_title),
+            currentBudgetCents = viewModel.monthlyBudgetCents.value
+        ) { cents ->
+            viewModel.setMonthlyBudget(cents)
+            val msg = if (cents == 0L) R.string.budget_cleared_toast else R.string.budget_saved_toast
+            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
         }
-        val editText = TextInputEditText(ctx).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            if (currentBudget > 0L) {
-                setText(Formatters.formatEditableAmount(currentBudget))
-                selectAll()
-            }
-        }
-        inputLayout.addView(editText)
-
-        val container = FrameLayout(ctx).apply {
-            val padH = (20 * resources.displayMetrics.density).toInt()
-            val padT = (12 * resources.displayMetrics.density).toInt()
-            setPadding(padH, padT, padH, 0)
-            addView(inputLayout)
-        }
-
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle(R.string.budget_dialog_title)
-            .setView(container)
-            .setPositiveButton(R.string.confirm) { _, _ ->
-                val raw = editText.text?.toString()?.trim().orEmpty()
-                if (raw.isEmpty()) {
-                    viewModel.setMonthlyBudget(0L)
-                    Toast.makeText(ctx, R.string.budget_cleared_toast, Toast.LENGTH_SHORT).show()
-                } else {
-                    val cents = Formatters.parseCurrencyToCents(raw)
-                    if (cents == null || cents < 0L) {
-                        Toast.makeText(ctx, R.string.invalid_amount_error, Toast.LENGTH_SHORT).show()
-                    } else {
-                        viewModel.setMonthlyBudget(cents)
-                        val msg = if (cents == 0L) R.string.budget_cleared_toast else R.string.budget_saved_toast
-                        Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     private fun showYearMonthPickerDialog() {
         val current = viewModel.selectedYearMonth.value
-        val ctx = requireContext()
-
-        val container = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER
-            setPadding(32, 24, 32, 8)
+        showMuntjacYearMonthSheet(
+            initialYear = current.year,
+            initialMonth = current.month
+        ) { year, month ->
+            selectedCalendarDay.value = null
+            viewModel.setYearMonth(year, month)
         }
-
-        val yearPicker = NumberPicker(ctx).apply {
-            minValue = 2000
-            maxValue = 2100
-            value = current.year
-            setFormatter { "${it}年" }
-        }
-        val monthPicker = NumberPicker(ctx).apply {
-            minValue = 1
-            maxValue = 12
-            value = current.month
-            setFormatter { "${it}月" }
-        }
-
-        val spacer = View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(48, 1)
-        }
-
-        container.addView(yearPicker)
-        container.addView(spacer)
-        container.addView(monthPicker)
-
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle("選擇年份與月份")
-            .setView(container)
-            .setPositiveButton(R.string.confirm) { _, _ ->
-                selectedCalendarDay.value = null
-                viewModel.setYearMonth(yearPicker.value, monthPicker.value)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     override fun onDestroyView() {

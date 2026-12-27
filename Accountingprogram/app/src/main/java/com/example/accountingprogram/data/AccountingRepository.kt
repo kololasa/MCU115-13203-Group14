@@ -2,6 +2,7 @@ package com.example.accountingprogram.data
 
 import com.example.accountingprogram.util.AccountingBackupPayload
 import com.example.accountingprogram.util.RecurringScheduleMath
+import com.example.accountingprogram.util.TaiwanInvoiceMatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -63,13 +64,19 @@ class AccountingRepository(
         categoryId: Long,
         note: String,
         timestampMillis: Long,
-        toAccountId: Long? = null
+        toAccountId: Long? = null,
+        invoiceNumber: String? = null
     ): Long {
         ensureSeeded()
         val effectiveCategoryId = if (type == TransactionType.TRANSFER) {
             TRANSFER_CATEGORY_ID
         } else {
             categoryId
+        }
+        val cleanInvoice = if (type == TransactionType.EXPENSE) {
+            TaiwanInvoiceMatcher.normalize(invoiceNumber)
+        } else {
+            null
         }
         val entity = TransactionEntity(
             type = type,
@@ -78,7 +85,8 @@ class AccountingRepository(
             categoryId = effectiveCategoryId,
             note = note.trim(),
             timestampMillis = timestampMillis,
-            toAccountId = if (type == TransactionType.TRANSFER) toAccountId else null
+            toAccountId = if (type == TransactionType.TRANSFER) toAccountId else null,
+            invoiceNumber = cleanInvoice
         )
         return dao.insertTransactionAndUpdateBalance(entity)
     }
@@ -93,12 +101,18 @@ class AccountingRepository(
         val normalized = if (updated.type == TransactionType.TRANSFER) {
             updated.copy(
                 categoryId = TRANSFER_CATEGORY_ID,
-                note = updated.note.trim()
+                note = updated.note.trim(),
+                invoiceNumber = null
             )
         } else {
             updated.copy(
                 toAccountId = null,
-                note = updated.note.trim()
+                note = updated.note.trim(),
+                invoiceNumber = if (updated.type == TransactionType.EXPENSE) {
+                    TaiwanInvoiceMatcher.normalize(updated.invoiceNumber)
+                } else {
+                    null
+                }
             )
         }
         dao.updateTransactionAndAdjustBalances(normalized)

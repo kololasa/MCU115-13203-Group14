@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,20 +16,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -38,7 +32,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,11 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
@@ -60,13 +53,15 @@ import com.example.accountingprogram.data.RecurringFrequency
 import com.example.accountingprogram.data.RecurringRuleWithDetails
 import com.example.accountingprogram.data.TransactionType
 import com.example.accountingprogram.ui.AccountingViewModel
+import com.example.accountingprogram.ui.components.MuntjacPrimaryCta
+import com.example.accountingprogram.ui.components.MuntjacSheetFrame
+import com.example.accountingprogram.ui.components.showMuntjacConfirmSheet
 import com.example.accountingprogram.ui.theme.AccountingTheme
+import com.example.accountingprogram.ui.theme.MuntjacShapes
+import com.example.accountingprogram.ui.theme.MuntjacTheme
 import com.example.accountingprogram.util.Formatters
 import com.example.accountingprogram.util.RecurringScheduleMath
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-
-private val RecurringExpenseColor = Color(0xFFC85A48)
-private val RecurringIncomeColor = Color(0xFF4F6D56)
 
 class RecurringTransactionsBottomSheet : BottomSheetDialogFragment() {
 
@@ -88,104 +83,78 @@ class RecurringTransactionsBottomSheet : BottomSheetDialogFragment() {
                     val incomeCats by viewModel.incomeCategories.collectAsState()
                     var showAddForm by remember { mutableStateOf(false) }
 
-                    Surface(
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                        color = MaterialTheme.colorScheme.surface
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 16.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .size(width = 40.dp, height = 4.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.outlineVariant)
-                            )
-                            Spacer(Modifier.height(14.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                    MuntjacSheetFrame(
+                        title = "固定收支與訂閱管理",
+                        subtitle = "房租、訂閱、薪資到期自動入帳",
+                        headerAction = {
+                            FilledTonalButton(
+                                onClick = { showAddForm = !showAddForm },
+                                shape = CircleShape,
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
                             ) {
-                                Column {
-                                    Text(
-                                        text = "固定收支與訂閱管理",
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "房租、訂閱、薪資到期自動入帳",
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                FilledTonalButton(
-                                    onClick = { showAddForm = !showAddForm },
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                ) {
-                                    Text(
-                                        text = if (showAddForm) "返回清單" else "+ 新增",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
+                                Text(
+                                    text = if (showAddForm) "返回清單" else "+ 新增",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
-
-                            Spacer(Modifier.height(12.dp))
-
-                            if (showAddForm) {
-                                AddRecurringRuleForm(
-                                    accounts = accounts,
-                                    expenseCategories = expenseCats,
-                                    incomeCategories = incomeCats,
-                                    onSave = { title, type, amountCents, accountId, categoryId, freq, day ->
-                                        viewModel.saveRecurringRule(
-                                            title = title,
-                                            type = type,
-                                            amountCents = amountCents,
-                                            accountId = accountId,
-                                            categoryId = categoryId,
-                                            frequency = freq,
-                                            dayOfPeriod = day
-                                        ) {
-                                            if (isAdded) {
-                                                Toast.makeText(
-                                                    requireContext(),
-                                                    "已新增固定項目「$title」",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
+                        }
+                    ) {
+                        if (showAddForm) {
+                            AddRecurringRuleForm(
+                                accounts = accounts,
+                                expenseCategories = expenseCats,
+                                incomeCategories = incomeCats,
+                                onSave = { title, type, amountCents, accountId, categoryId, freq, day ->
+                                    viewModel.saveRecurringRule(
+                                        title = title,
+                                        type = type,
+                                        amountCents = amountCents,
+                                        accountId = accountId,
+                                        categoryId = categoryId,
+                                        frequency = freq,
+                                        dayOfPeriod = day
+                                    ) {
+                                        if (isAdded) {
+                                            Toast.makeText(
+                                                requireContext(),
+                                                "已新增固定項目「$title」",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
                                         }
-                                        showAddForm = false
                                     }
-                                )
-                            } else {
-                                RecurringRulesList(
-                                    rules = rules,
-                                    onToggleActive = { id, active -> viewModel.setRecurringRuleActive(id, active) },
-                                    onRunNow = { item ->
-                                        viewModel.executeRecurringRuleNow(item.rule.id) { ok ->
-                                            if (isAdded && ok) {
-                                                Toast.makeText(
-                                                    requireContext(),
-                                                    "已立即入帳「${item.rule.title}」",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
+                                    showAddForm = false
+                                }
+                            )
+                        } else {
+                            RecurringRulesList(
+                                rules = rules,
+                                onToggleActive = { id, active -> viewModel.setRecurringRuleActive(id, active) },
+                                onRunNow = { item ->
+                                    viewModel.executeRecurringRuleNow(item.rule.id) { ok ->
+                                        if (isAdded && ok) {
+                                            Toast.makeText(
+                                                requireContext(),
+                                                "已立即入帳「${item.rule.title}」",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
                                         }
-                                    },
-                                    onDelete = { id -> viewModel.deleteRecurringRule(id) }
-                                )
-                            }
-                            Spacer(Modifier.height(12.dp))
+                                    }
+                                },
+                                onDelete = { item ->
+                                    showMuntjacConfirmSheet(
+                                        title = "刪除固定收支？",
+                                        message = "確定要移除「${item.rule.title}」的自動入帳規則嗎？（不會影響過去已入帳的紀錄）",
+                                        confirmText = "確定刪除",
+                                        isDestructive = true
+                                    ) {
+                                        viewModel.deleteRecurringRule(item.rule.id)
+                                    }
+                                }
+                            )
                         }
                     }
                 }
@@ -204,7 +173,7 @@ private fun RecurringRulesList(
     rules: List<RecurringRuleWithDetails>,
     onToggleActive: (Long, Boolean) -> Unit,
     onRunNow: (RecurringRuleWithDetails) -> Unit,
-    onDelete: (Long) -> Unit
+    onDelete: (RecurringRuleWithDetails) -> Unit
 ) {
     val activeRules = rules.filter { it.rule.isActive }
     val monthlyExpenseEstimate = activeRules
@@ -228,32 +197,32 @@ private fun RecurringRulesList(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        shape = MuntjacShapes.Control,
+        color = MaterialTheme.colorScheme.background,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Text("預估月固定支出", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("預估月固定支出", fontSize = 11.sp, color = MuntjacTheme.colors.secondaryTextAccessible)
                 Text(
                     Formatters.formatCurrency(monthlyExpenseEstimate),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = RecurringExpenseColor
+                    color = MuntjacTheme.colors.expense
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("預估月固定收入", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("預估月固定收入", fontSize = 11.sp, color = MuntjacTheme.colors.secondaryTextAccessible)
                 Text(
                     Formatters.formatCurrency(monthlyIncomeEstimate),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = RecurringIncomeColor
+                    color = MuntjacTheme.colors.income
                 )
             }
         }
@@ -265,48 +234,49 @@ private fun RecurringRulesList(
         Text(
             text = "尚未建立任何固定收支或訂閱。\n點擊右上角「+ 新增」設定房租、Netflix、月薪等自動入帳項目！",
             fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(vertical = 28.dp)
+            lineHeight = 20.sp,
+            color = MuntjacTheme.colors.secondaryTextAccessible,
+            modifier = Modifier.padding(vertical = 24.dp)
         )
     } else {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 380.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(rules, key = { it.rule.id }) { item ->
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            rules.forEach { item ->
                 val rule = item.rule
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    shape = MuntjacShapes.Card,
+                    color = MaterialTheme.colorScheme.background,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp)
+                            .padding(14.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                                 Text(
                                     text = rule.title,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "${RecurringScheduleMath.describeSchedule(rule.frequency, rule.dayOfPeriod)} · ${item.category.name} · ${item.account.name}",
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MuntjacTheme.colors.secondaryTextAccessible,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "下次入帳：${Formatters.formatDateFull(rule.nextDueMillis)}",
                                     fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -315,7 +285,8 @@ private fun RecurringRulesList(
                                     text = Formatters.formatCurrency(rule.amountCents),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (rule.type == TransactionType.INCOME) RecurringIncomeColor else RecurringExpenseColor
+                                    color = if (rule.type == TransactionType.INCOME) MuntjacTheme.colors.income
+                                    else MuntjacTheme.colors.expense
                                 )
                                 Switch(
                                     checked = rule.isActive,
@@ -324,7 +295,7 @@ private fun RecurringRulesList(
                             }
                         }
                         Spacer(Modifier.height(6.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End
@@ -332,8 +303,8 @@ private fun RecurringRulesList(
                             TextButton(onClick = { onRunNow(item) }) {
                                 Text("立即入帳一筆", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            TextButton(onClick = { onDelete(rule.id) }) {
-                                Text("刪除", fontSize = 12.sp, color = RecurringExpenseColor)
+                            TextButton(onClick = { onDelete(item) }) {
+                                Text("刪除", fontSize = 12.sp, color = MuntjacTheme.colors.expense)
                             }
                         }
                     }
@@ -369,6 +340,15 @@ private fun AddRecurringRuleForm(
     var selectedCategoryId by remember(selectedType, cats) { mutableLongStateOf(cats.firstOrNull()?.id ?: 1L) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
+        unfocusedLabelColor = MuntjacTheme.colors.secondaryTextAccessible,
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+    )
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -393,19 +373,23 @@ private fun AddRecurringRuleForm(
             onValueChange = { title = it; errorMsg = null },
             label = { Text("項目名稱（例：房租、Netflix、月薪）") },
             singleLine = true,
+            shape = MuntjacShapes.Control,
+            colors = fieldColors,
             modifier = Modifier.fillMaxWidth()
         )
 
         OutlinedTextField(
             value = amountText,
             onValueChange = { amountText = it; errorMsg = null },
-            label = { Text("金額") },
+            label = { Text("金額（NT$）") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
+            shape = MuntjacShapes.Control,
+            colors = fieldColors,
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text("週期頻率", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text("週期頻率", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MuntjacTheme.colors.secondaryTextAccessible)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RecurringFrequency.entries.forEach { freq ->
                 SelectableChip(
@@ -429,11 +413,13 @@ private fun AddRecurringRuleForm(
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
+                shape = MuntjacShapes.Control,
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
-        Text("扣款 / 入帳帳戶", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text("扣款 / 入帳帳戶", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MuntjacTheme.colors.secondaryTextAccessible)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             accounts.forEach { acc ->
                 SelectableChip(
@@ -444,7 +430,7 @@ private fun AddRecurringRuleForm(
             }
         }
 
-        Text("分類", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text("分類", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MuntjacTheme.colors.secondaryTextAccessible)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             cats.take(10).forEach { cat ->
                 SelectableChip(
@@ -456,10 +442,12 @@ private fun AddRecurringRuleForm(
         }
 
         if (errorMsg != null) {
-            Text(text = errorMsg!!, fontSize = 12.sp, color = RecurringExpenseColor)
+            Text(text = errorMsg!!, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MuntjacTheme.colors.expense)
         }
 
-        Button(
+        Spacer(Modifier.height(4.dp))
+        MuntjacPrimaryCta(
+            text = "儲存固定收支",
             onClick = {
                 val cleanTitle = title.trim()
                 val cents = Formatters.parseCurrencyToCents(amountText)
@@ -476,11 +464,8 @@ private fun AddRecurringRuleForm(
                         onSave(cleanTitle, selectedType, cents, selectedAccountId, selectedCategoryId, selectedFreq, clampedDay)
                     }
                 }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("儲存固定收支", fontWeight = FontWeight.Bold)
-        }
+            }
+        )
     }
 }
 
@@ -493,9 +478,9 @@ private fun SelectableChip(
 ) {
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(MuntjacShapes.Chip)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        shape = MuntjacShapes.Chip,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(
             1.dp,
@@ -503,14 +488,17 @@ private fun SelectableChip(
         )
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = label,
                 fontSize = 12.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

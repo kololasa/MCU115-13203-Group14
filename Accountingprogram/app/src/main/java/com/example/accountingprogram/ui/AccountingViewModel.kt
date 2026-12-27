@@ -1,6 +1,7 @@
 package com.example.accountingprogram.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.accountingprogram.data.AccountEntity
@@ -21,13 +22,18 @@ import com.example.accountingprogram.reminder.ReminderScheduler
 import com.example.accountingprogram.util.AccountingInsightsMath
 import com.example.accountingprogram.util.AssetsOverview
 import com.example.accountingprogram.util.BudgetPacingInfo
+import com.example.accountingprogram.util.CloudBackupManager
+import com.example.accountingprogram.util.CloudBackupSummary
 import com.example.accountingprogram.util.CsvExporter
 import com.example.accountingprogram.util.DayCalendarSummary
 import com.example.accountingprogram.util.Formatters
+import com.example.accountingprogram.util.InvoiceWinningNumbers
 import com.example.accountingprogram.util.JsonBackupManager
 import com.example.accountingprogram.util.MonthlyTrendPoint
 import com.example.accountingprogram.util.RecurringScheduleMath
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -77,6 +83,19 @@ data class ReminderUiState(
     val formattedTime: String get() = AppPreferences.formatTime(hour, minute)
 }
 
+data class CloudBackupUiState(
+    val boundUri: String? = null,
+    val displayName: String = "",
+    val autoSyncEnabled: Boolean = true,
+    val isSyncing: Boolean = false,
+    val lastSyncTimeMillis: Long = 0L,
+    val lastTxCount: Int = 0,
+    val lastError: String? = null
+) {
+    val isBound: Boolean get() = !boundUri.isNullOrBlank()
+    val formattedLastSync: String get() = CloudBackupManager.formatSyncTimestamp(lastSyncTimeMillis)
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountingViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -105,6 +124,19 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
 
     private val _autoPostedRecurringCount = MutableStateFlow(0)
     val autoPostedRecurringCount: StateFlow<Int> = _autoPostedRecurringCount.asStateFlow()
+
+    private val _cloudBackupState = MutableStateFlow(
+        CloudBackupUiState(
+            boundUri = appPrefs.cloudBackupUri,
+            displayName = appPrefs.cloudBackupDisplayName,
+            autoSyncEnabled = appPrefs.isAutoCloudBackupEnabled,
+            lastSyncTimeMillis = appPrefs.lastCloudBackupTimeMillis,
+            lastTxCount = appPrefs.lastCloudBackupTxCount
+        )
+    )
+    val cloudBackupState: StateFlow<CloudBackupUiState> = _cloudBackupState.asStateFlow()
+
+    private var autoSyncJob: Job? = null
 
     val accounts: StateFlow<List<AccountEntity>> = repository.observeAccounts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -246,7 +278,8 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
         categoryId: Long,
         note: String,
         timestampMillis: Long,
-        toAccountId: Long? = null
+        toAccountId: Long? = null,
+        invoiceNumber: String? = null
     ) {
         viewModelScope.launch {
             repository.addTransaction(
@@ -256,26 +289,72 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
                 categoryId = categoryId,
                 note = note,
                 timestampMillis = timestampMillis,
-                toAccountId = toAccountId
+                toAccountId = toAccountId,
+                invoiceNumber = invoiceNumber
             )
+            scheduleAutoCloudBackup()
         }
+    }
+
+    /**
+     * Returns top 5 most frequent historical notes for a given category to enable 1-tap entry.
+     */
+    fun frequentNotesForCategory(categoryId: Long): List<String> {
+        return allTransactions.value
+            .asSequence()
+            .filter { it.category.id == categoryId && it.transaction.note.isNotBlank() }
+            .groupingBy { it.transaction.note.trim() }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .take(5)
+            .map { it.key }
+    }
+
+    fun loadInvoiceWinningNumbers(periodKey: String): InvoiceWinningNumbers {
+        val raw = appPrefs.loadInvoiceWinningNumbers(periodKey)
+        return InvoiceWinningNumbers(
+            specialPrize = raw.getOrElse(0) { "" },
+            grandPrize = raw.getOrElse(1) { "" },
+            firstPrizes = raw.getOrElse(2) { "" }
+                .split(",", " ", "\n")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() },
+            extraSixPrizes = raw.getOrElse(3) { "" }
+                .split(",", " ", "\n")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+        )
+    }
+
+    fun saveInvoiceWinningNumbers(periodKey: String, numbers: InvoiceWinningNumbers) {
+        appPrefs.saveInvoiceWinningNumbers(
+            periodKey = periodKey,
+            special = numbers.specialPrize,
+            grand = numbers.grandPrize,
+            firstsCsv = numbers.firstPrizes.joinToString(","),
+            extraSixCsv = numbers.extraSixPrizes.joinToString(",")
+        )
     }
 
     fun restoreTransaction(transaction: TransactionEntity) {
         viewModelScope.launch {
             repository.restoreTransaction(transaction)
+            scheduleAutoCloudBackup()
         }
     }
 
     fun updateTransaction(updated: TransactionEntity) {
         viewModelScope.launch {
             repository.updateTransaction(updated)
+            scheduleAutoCloudBackup()
         }
     }
 
     fun deleteTransaction(transactionId: Long) {
         viewModelScope.launch {
             repository.deleteTransaction(transactionId)
+            scheduleAutoCloudBackup()
         }
     }
 
@@ -285,11 +364,13 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
         val safe = budgetCents.coerceAtLeast(0L)
         appPrefs.monthlyBudgetCents = safe
         _monthlyBudgetCents.value = safe
+        scheduleAutoCloudBackup()
     }
 
     fun updateCategoryBudget(categoryId: Long, budgetCents: Long) {
         viewModelScope.launch {
             repository.updateCategoryBudget(categoryId, budgetCents)
+            scheduleAutoCloudBackup()
         }
     }
 
@@ -298,6 +379,7 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
     fun updateAccountBalance(accountId: Long, newBalanceCents: Long) {
         viewModelScope.launch {
             repository.setAccountBalance(accountId, newBalanceCents)
+            scheduleAutoCloudBackup()
         }
     }
 
@@ -311,12 +393,14 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val id = repository.addCustomAccount(name, type, balanceCents, colorInt)
             onCreated(id)
+            scheduleAutoCloudBackup()
         }
     }
 
     fun updateAccount(account: AccountEntity) {
         viewModelScope.launch {
             repository.updateAccount(account)
+            scheduleAutoCloudBackup()
         }
     }
 
@@ -324,6 +408,7 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val deleted = repository.deleteAccountIfUnused(accountId)
             onResult(deleted)
+            if (deleted) scheduleAutoCloudBackup()
         }
     }
 
@@ -469,6 +554,128 @@ class AccountingViewModel(application: Application) : AndroidViewModel(applicati
                     onResult(false, "還原失敗：${err.message ?: "JSON 格式無效"}")
                 }
             )
+        }
+    }
+
+    // --- Cloud Drive Auto Backup & Sync ---
+
+    fun bindCloudBackupUri(
+        uri: Uri,
+        syncImmediately: Boolean,
+        onDone: (success: Boolean, message: String) -> Unit = { _, _ -> }
+    ) {
+        val ctx = getApplication<Application>()
+        CloudBackupManager.takePersistablePermissions(ctx, uri)
+        val displayName = CloudBackupManager.queryDisplayName(ctx, uri)
+
+        appPrefs.cloudBackupUri = uri.toString()
+        appPrefs.cloudBackupDisplayName = displayName
+
+        _cloudBackupState.value = _cloudBackupState.value.copy(
+            boundUri = uri.toString(),
+            displayName = displayName,
+            lastError = null
+        )
+
+        if (syncImmediately) {
+            syncToCloudNow(onDone)
+        } else {
+            onDone(true, "已連結雲端備份檔「$displayName」")
+        }
+    }
+
+    fun setAutoCloudBackupEnabled(enabled: Boolean) {
+        appPrefs.isAutoCloudBackupEnabled = enabled
+        _cloudBackupState.value = _cloudBackupState.value.copy(autoSyncEnabled = enabled)
+        if (enabled && _cloudBackupState.value.isBound) {
+            scheduleAutoCloudBackup()
+        }
+    }
+
+    fun unbindCloudBackup() {
+        autoSyncJob?.cancel()
+        val ctx = getApplication<Application>()
+        appPrefs.cloudBackupUri?.let { raw ->
+            runCatching { CloudBackupManager.releasePersistablePermissions(ctx, Uri.parse(raw)) }
+        }
+        appPrefs.clearCloudBackupBinding()
+        _cloudBackupState.value = CloudBackupUiState(
+            boundUri = null,
+            displayName = "",
+            autoSyncEnabled = appPrefs.isAutoCloudBackupEnabled,
+            isSyncing = false,
+            lastSyncTimeMillis = 0L,
+            lastTxCount = 0,
+            lastError = null
+        )
+    }
+
+    fun syncToCloudNow(
+        onDone: (success: Boolean, message: String) -> Unit = { _, _ -> }
+    ) {
+        val uriStr = _cloudBackupState.value.boundUri
+        if (uriStr.isNullOrBlank()) {
+            onDone(false, "尚未綁定雲端備份檔案")
+            return
+        }
+        viewModelScope.launch {
+            _cloudBackupState.value = _cloudBackupState.value.copy(isSyncing = true, lastError = null)
+            val ctx = getApplication<Application>()
+            val payload = repository.buildBackupPayload(_monthlyBudgetCents.value)
+            val json = JsonBackupManager.serialize(payload)
+            val writeResult = CloudBackupManager.writeJsonToUri(ctx, Uri.parse(uriStr), json)
+
+            writeResult.fold(
+                onSuccess = {
+                    val now = System.currentTimeMillis()
+                    appPrefs.lastCloudBackupTimeMillis = now
+                    appPrefs.lastCloudBackupTxCount = payload.transactions.size
+                    _cloudBackupState.value = _cloudBackupState.value.copy(
+                        isSyncing = false,
+                        lastSyncTimeMillis = now,
+                        lastTxCount = payload.transactions.size,
+                        lastError = null
+                    )
+                    onDone(true, "已備份 ${payload.transactions.size} 筆紀錄至雲端")
+                },
+                onFailure = { err ->
+                    val errMsg = err.message ?: "寫入失敗，請重新綁定雲端檔案"
+                    _cloudBackupState.value = _cloudBackupState.value.copy(
+                        isSyncing = false,
+                        lastError = errMsg
+                    )
+                    onDone(false, "雲端備份失敗：$errMsg")
+                }
+            )
+        }
+    }
+
+    fun inspectBoundCloudBackup(
+        onResult: (Result<Pair<CloudBackupSummary, String>>) -> Unit
+    ) {
+        val uriStr = _cloudBackupState.value.boundUri
+        if (uriStr.isNullOrBlank()) {
+            onResult(Result.failure(IllegalStateException("尚未綁定雲端備份檔案")))
+            return
+        }
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            val readRes = CloudBackupManager.readJsonFromUri(ctx, Uri.parse(uriStr))
+            val inspected = readRes.mapCatching { raw ->
+                val summary = CloudBackupManager.inspectBackupSummary(raw).getOrThrow()
+                summary to raw
+            }
+            onResult(inspected)
+        }
+    }
+
+    private fun scheduleAutoCloudBackup() {
+        val current = _cloudBackupState.value
+        if (!current.isBound || !current.autoSyncEnabled) return
+        autoSyncJob?.cancel()
+        autoSyncJob = viewModelScope.launch {
+            delay(1_500L)
+            syncToCloudNow()
         }
     }
 

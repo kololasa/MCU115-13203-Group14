@@ -26,16 +26,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.accountingprogram.ui.theme.AccountingTheme
+import com.example.accountingprogram.ui.theme.MuntjacShapes
+import com.example.accountingprogram.ui.theme.MuntjacTheme
 import com.example.accountingprogram.util.Formatters
 import com.example.accountingprogram.util.MonthlyTrendPoint
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
-
-private val TrendIncomeColor = Color(0xFF4F6D56)
-private val TrendExpenseColor = Color(0xFFC85A48)
 
 @Composable
 fun MonthlyTrendSection(
@@ -45,10 +47,15 @@ fun MonthlyTrendSection(
     onSelectMonth: (year: Int, month: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val incomeColor = MuntjacTheme.colors.income
+    val expenseColor = MuntjacTheme.colors.expense
     val maxVal = points.maxOfOrNull { max(it.incomeCents, it.expenseCents) }?.coerceAtLeast(1L) ?: 1L
     val current = points.lastOrNull()
     val previous = if (points.size >= 2) points[points.size - 2] else null
-    val avgExpense = if (points.isNotEmpty()) points.sumOf { it.expenseCents } / points.size else 0L
+    val avgExpense = if (points.isNotEmpty()) {
+        val rawAvg = points.sumOf { it.expenseCents } / points.size
+        ((rawAvg + 50L) / 100L) * 100L
+    } else 0L
     val momText = if (current != null && previous != null && previous.expenseCents > 0L) {
         val diffPct = (((current.expenseCents - previous.expenseCents).toDouble() / previous.expenseCents.toDouble()) * 100.0).roundToInt()
         if (diffPct >= 0) "+$diffPct%" else "$diffPct%"
@@ -65,12 +72,11 @@ fun MonthlyTrendSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 6-Month Bar Chart Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = MuntjacShapes.HeroCard,
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 1.dp,
+            shadowElevation = 0.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(
@@ -90,14 +96,13 @@ fun MonthlyTrendSection(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        LegendDot(color = TrendIncomeColor, label = "收入")
-                        LegendDot(color = TrendExpenseColor, label = "支出")
+                        LegendDot(color = incomeColor, label = "收入")
+                        LegendDot(color = expenseColor, label = "支出")
                     }
                 }
 
                 Spacer(Modifier.height(16.dp))
 
-                // Grouped Vertical Bars
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -113,9 +118,9 @@ fun MonthlyTrendSection(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(MuntjacShapes.Chip)
                                 .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                                     else Color.Transparent
                                 )
                                 .clickable { onSelectMonth(pt.year, pt.month) }
@@ -134,7 +139,7 @@ fun MonthlyTrendSection(
                                         .height((incomeFraction * 108f).dp.coerceAtLeast(if (pt.incomeCents > 0L) 4.dp else 2.dp))
                                         .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
                                         .background(
-                                            if (pt.incomeCents > 0L) TrendIncomeColor
+                                            if (pt.incomeCents > 0L) incomeColor
                                             else MaterialTheme.colorScheme.outlineVariant
                                         )
                                 )
@@ -144,7 +149,7 @@ fun MonthlyTrendSection(
                                         .height((expenseFraction * 108f).dp.coerceAtLeast(if (pt.expenseCents > 0L) 4.dp else 2.dp))
                                         .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
                                         .background(
-                                            if (pt.expenseCents > 0L) TrendExpenseColor
+                                            if (pt.expenseCents > 0L) expenseColor
                                             else MaterialTheme.colorScheme.outlineVariant
                                         )
                                 )
@@ -155,7 +160,8 @@ fun MonthlyTrendSection(
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                else MuntjacTheme.colors.secondaryTextAccessible,
+                                maxLines = 1
                             )
                         }
                     }
@@ -163,7 +169,6 @@ fun MonthlyTrendSection(
             }
         }
 
-        // KPI Summary Strip
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -171,7 +176,7 @@ fun MonthlyTrendSection(
             TrendKpiCard(
                 label = "本月儲蓄率",
                 value = savingsRateText,
-                valueColor = TrendIncomeColor,
+                valueColor = incomeColor,
                 modifier = Modifier.weight(1f)
             )
             TrendKpiCard(
@@ -183,15 +188,14 @@ fun MonthlyTrendSection(
             TrendKpiCard(
                 label = "支出月變動",
                 value = momText,
-                valueColor = if (momText.startsWith("+")) TrendExpenseColor else TrendIncomeColor,
+                valueColor = if (momText.startsWith("+")) expenseColor else incomeColor,
                 modifier = Modifier.weight(1f)
             )
         }
 
-        // Monthly Numeric Breakdown Table
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = MuntjacShapes.Card,
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
@@ -201,10 +205,10 @@ fun MonthlyTrendSection(
                     .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Text("月份", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.9f))
-                    Text("收入", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-                    Text("支出", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-                    Text("結餘", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1.1f))
+                    Text("月份", fontSize = 11.sp, color = MuntjacTheme.colors.secondaryTextAccessible, modifier = Modifier.weight(0.9f))
+                    Text("收入", fontSize = 11.sp, color = MuntjacTheme.colors.secondaryTextAccessible, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                    Text("支出", fontSize = 11.sp, color = MuntjacTheme.colors.secondaryTextAccessible, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                    Text("結餘", fontSize = 11.sp, color = MuntjacTheme.colors.secondaryTextAccessible, textAlign = TextAlign.End, modifier = Modifier.weight(1.1f))
                 }
                 Spacer(Modifier.height(6.dp))
                 points.reversed().forEachIndexed { idx, pt ->
@@ -215,7 +219,7 @@ fun MonthlyTrendSection(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onSelectMonth(pt.year, pt.month) }
-                            .padding(vertical = 9.dp),
+                            .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -223,20 +227,25 @@ fun MonthlyTrendSection(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
                             modifier = Modifier.weight(0.9f)
                         )
                         Text(
                             text = Formatters.formatCurrency(pt.incomeCents),
                             fontSize = 12.sp,
-                            color = TrendIncomeColor,
+                            color = incomeColor,
                             textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = Formatters.formatCurrency(pt.expenseCents),
                             fontSize = 12.sp,
-                            color = TrendExpenseColor,
+                            color = expenseColor,
                             textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
@@ -244,8 +253,10 @@ fun MonthlyTrendSection(
                             else Formatters.formatCurrency(pt.netCents, showPlusSign = pt.netCents > 0L),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (pt.netCents < 0L) TrendExpenseColor else TrendIncomeColor,
+                            color = if (pt.netCents < 0L) expenseColor else incomeColor,
                             textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1.1f)
                         )
                     }
@@ -259,7 +270,7 @@ fun MonthlyTrendSection(
 private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(text = label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text = label, fontSize = 11.sp, color = MuntjacTheme.colors.secondaryTextAccessible)
     }
 }
 
@@ -272,27 +283,50 @@ private fun TrendKpiCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = MuntjacShapes.Control,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = label,
                 fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MuntjacTheme.colors.secondaryTextAccessible,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = value,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = valueColor,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, name = "Monthly Trend Light")
+@Composable
+private fun MonthlyTrendLightPreview() {
+    AccountingTheme(darkTheme = false) {
+        MonthlyTrendSection(
+            points = listOf(
+                MonthlyTrendPoint(2026, 7, 4_500_000L, 2_200_000L),
+                MonthlyTrendPoint(2026, 8, 4_600_000L, 2_800_000L),
+                MonthlyTrendPoint(2026, 9, 4_500_000L, 2_100_000L),
+                MonthlyTrendPoint(2026, 10, 4_800_000L, 2_600_000L),
+                MonthlyTrendPoint(2026, 11, 4_700_000L, 2_400_000L),
+                MonthlyTrendPoint(2026, 12, 5_000_000L, 1_900_000L)
+            ),
+            selectedYear = 2026,
+            selectedMonth = 12,
+            onSelectMonth = { _, _ -> }
+        )
     }
 }

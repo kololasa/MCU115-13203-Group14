@@ -1,7 +1,6 @@
 package com.example.accountingprogram.ui.settings
 
 import android.Manifest
-import android.app.TimePickerDialog
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -22,6 +21,7 @@ import com.example.accountingprogram.databinding.BottomSheetInitialSetupBinding
 import com.example.accountingprogram.reminder.AppPreferences
 import com.example.accountingprogram.reminder.ReminderScheduler
 import com.example.accountingprogram.ui.AccountingViewModel
+import com.example.accountingprogram.ui.components.showMuntjacTimePickerSheet
 import com.example.accountingprogram.util.Formatters
 import com.example.accountingprogram.util.UiMotion.attachBouncePress
 import com.example.accountingprogram.util.UiMotion.hapticTick
@@ -117,18 +117,15 @@ class InitialSetupBottomSheet : DialogFragment() {
         }
 
         binding.tvInitReminderTime.setOnClickListener {
-            TimePickerDialog(
-                requireContext(),
-                { _, hourOfDay, minute ->
-                    selectedHour = hourOfDay
-                    selectedMinute = minute
-                    binding.switchInitReminder.isChecked = true
-                    updateReminderTimeText()
-                },
-                selectedHour,
-                selectedMinute,
-                true
-            ).show()
+            showMuntjacTimePickerSheet(
+                initialHour = selectedHour,
+                initialMinute = selectedMinute
+            ) { hourOfDay, minute ->
+                selectedHour = hourOfDay
+                selectedMinute = minute
+                binding.switchInitReminder.isChecked = true
+                updateReminderTimeText()
+            }
         }
 
         binding.btnFinishSetup.attachBouncePress(0.96f)

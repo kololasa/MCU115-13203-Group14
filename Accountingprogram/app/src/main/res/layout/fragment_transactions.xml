@@ -670,6 +670,21 @@
             android:layout_weight="1" />
 
         <TextView
+            android:id="@+id/btn_invoice_checker"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_pill_oatmeal"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="對獎"
+            android:textColor="@color/income_color"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/btn_toggle_calendar"
             android:layout_width="wrap_content"
             android:layout_height="28dp"

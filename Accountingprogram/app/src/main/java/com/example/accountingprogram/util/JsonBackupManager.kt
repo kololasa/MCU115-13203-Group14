@@ -81,6 +81,7 @@ object JsonBackupManager {
                     put("note", tx.note)
                     put("timestampMillis", tx.timestampMillis)
                     if (tx.toAccountId != null) put("toAccountId", tx.toAccountId)
+                    if (!tx.invoiceNumber.isNullOrBlank()) put("invoiceNumber", tx.invoiceNumber)
                 }
             )
         }
@@ -194,7 +195,8 @@ object JsonBackupManager {
                     categoryId = categoryId,
                     note = obj.optString("note", ""),
                     timestampMillis = obj.getLong("timestampMillis"),
-                    toAccountId = toAccountId
+                    toAccountId = toAccountId,
+                    invoiceNumber = obj.optString("invoiceNumber", "").takeIf { it.isNotBlank() }
                 )
             )
         }

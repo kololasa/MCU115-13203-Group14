@@ -2,11 +2,9 @@ package com.example.accountingprogram.ui.settings
 
 import android.net.Uri
 import android.os.Bundle
-import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -19,13 +17,15 @@ import com.example.accountingprogram.R
 import com.example.accountingprogram.databinding.FragmentSettingsBinding
 import com.example.accountingprogram.reminder.AppPreferences
 import com.example.accountingprogram.ui.AccountingViewModel
+import com.example.accountingprogram.ui.components.showMuntjacBudgetSheet
+import com.example.accountingprogram.ui.components.showMuntjacConfirmSheet
+import com.example.accountingprogram.ui.components.showMuntjacThemePickerSheet
+import com.example.accountingprogram.ui.invoice.InvoiceCheckerBottomSheet
 import com.example.accountingprogram.ui.recurring.RecurringTransactionsBottomSheet
 import com.example.accountingprogram.util.CsvExporter
 import com.example.accountingprogram.util.Formatters
+import com.example.accountingprogram.util.InvoicePeriod
 import com.example.accountingprogram.util.JsonBackupManager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -113,7 +113,7 @@ class SettingsFragment : Fragment() {
         }
 
         binding.rowMonthlyBudget.setOnClickListener {
-            showBudgetDialog()
+            showBudgetSheet()
         }
 
         binding.rowCategoryBudgets.setOnClickListener {
@@ -130,8 +130,22 @@ class SettingsFragment : Fragment() {
             }
         }
 
+        binding.rowInvoiceChecker.setOnClickListener {
+            if (parentFragmentManager.findFragmentByTag(InvoiceCheckerBottomSheet.TAG) == null) {
+                InvoiceCheckerBottomSheet.newInstance()
+                    .show(parentFragmentManager, InvoiceCheckerBottomSheet.TAG)
+            }
+        }
+
         binding.rowThemeMode.setOnClickListener {
-            showThemePickerDialog()
+            showThemePickerSheet()
+        }
+
+        binding.rowCloudBackup.setOnClickListener {
+            if (parentFragmentManager.findFragmentByTag(CloudBackupBottomSheet.TAG) == null) {
+                CloudBackupBottomSheet.newInstance()
+                    .show(parentFragmentManager, CloudBackupBottomSheet.TAG)
+            }
         }
 
         binding.rowExportCsv.setOnClickListener {
@@ -147,7 +161,7 @@ class SettingsFragment : Fragment() {
         }
 
         binding.rowResetData.setOnClickListener {
-            showResetConfirmDialog()
+            showResetConfirmSheet()
         }
 
         updateThemeLabel()
@@ -205,6 +219,35 @@ class SettingsFragment : Fragment() {
                         }
                     }
                 }
+                launch {
+                    viewModel.allTransactions.collect { all ->
+                        val curPeriod = InvoicePeriod.fromTimestamp()
+                        val count = all.count {
+                            !it.transaction.invoiceNumber.isNullOrBlank() &&
+                                curPeriod.containsTimestamp(it.transaction.timestampMillis)
+                        }
+                        binding.tvSettingsInvoiceSummary.text = if (count > 0) {
+                            "${curPeriod.displayLabel} 已記錄 $count 張發票，點擊一鍵對獎"
+                        } else {
+                            "依雙月期別自動比對記帳中的發票號碼"
+                        }
+                    }
+                }
+                launch {
+                    viewModel.cloudBackupState.collect { cloud ->
+                        binding.tvSettingsCloudStatus.text = when {
+                            !cloud.isBound -> "尚未綁定 · 支援 Google 雲端硬碟自動同步"
+                            cloud.isSyncing -> "正在同步至雲端…"
+                            cloud.lastSyncTimeMillis > 0L ->
+                                "${if (cloud.autoSyncEnabled) "自動同步中" else "已綁定"} · 上次 ${cloud.formattedLastSync}"
+                            else -> "已綁定 ${cloud.displayName}"
+                        }
+                        val colorRes = if (cloud.isBound) R.color.income_color else R.color.text_secondary
+                        binding.tvSettingsCloudStatus.setTextColor(
+                            ContextCompat.getColor(requireContext(), colorRes)
+                        )
+                    }
+                }
             }
         }
     }
@@ -246,18 +289,18 @@ class SettingsFragment : Fragment() {
                 Toast.makeText(requireContext(), "無法讀取所選檔案", Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("確定還原 JSON 備份？")
-                .setMessage("還原將會以備份檔內容覆蓋目前的帳戶、分類、明細、固定收支與範本，確定要繼續嗎？")
-                .setPositiveButton(R.string.confirm) { _, _ ->
-                    viewModel.importFullJsonBackup(raw) { _, message ->
-                        if (isAdded) {
-                            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
-                        }
+            showMuntjacConfirmSheet(
+                title = "確定還原 JSON 備份？",
+                message = "還原將會以備份檔內容覆蓋目前的帳戶、分類、明細、固定收支與範本，確定要繼續嗎？",
+                confirmText = "確定還原",
+                isDestructive = true
+            ) {
+                viewModel.importFullJsonBackup(raw) { _, message ->
+                    if (isAdded) {
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
                     }
                 }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            }
         }
     }
 
@@ -278,50 +321,16 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    private fun showBudgetDialog() {
+    private fun showBudgetSheet() {
         val ctx = requireContext()
-        val currentBudget = viewModel.monthlyBudgetCents.value
-        val inputLayout = TextInputLayout(ctx).apply {
-            hint = getString(R.string.budget_dialog_hint)
-            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+        showMuntjacBudgetSheet(
+            title = getString(R.string.budget_dialog_title),
+            currentBudgetCents = viewModel.monthlyBudgetCents.value
+        ) { cents ->
+            viewModel.setMonthlyBudget(cents)
+            val msg = if (cents == 0L) R.string.budget_cleared_toast else R.string.budget_saved_toast
+            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
         }
-        val editText = TextInputEditText(ctx).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            if (currentBudget > 0L) {
-                setText(Formatters.formatEditableAmount(currentBudget))
-                selectAll()
-            }
-        }
-        inputLayout.addView(editText)
-
-        val container = FrameLayout(ctx).apply {
-            val padH = (20 * resources.displayMetrics.density).toInt()
-            val padT = (12 * resources.displayMetrics.density).toInt()
-            setPadding(padH, padT, padH, 0)
-            addView(inputLayout)
-        }
-
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle(R.string.budget_dialog_title)
-            .setView(container)
-            .setPositiveButton(R.string.confirm) { _, _ ->
-                val raw = editText.text?.toString()?.trim().orEmpty()
-                if (raw.isEmpty()) {
-                    viewModel.setMonthlyBudget(0L)
-                    Toast.makeText(ctx, R.string.budget_cleared_toast, Toast.LENGTH_SHORT).show()
-                } else {
-                    val cents = Formatters.parseCurrencyToCents(raw)
-                    if (cents == null || cents < 0L) {
-                        Toast.makeText(ctx, R.string.invalid_amount_error, Toast.LENGTH_SHORT).show()
-                    } else {
-                        viewModel.setMonthlyBudget(cents)
-                        val msg = if (cents == 0L) R.string.budget_cleared_toast else R.string.budget_saved_toast
-                        Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     private fun updateThemeLabel() {
@@ -333,34 +342,25 @@ class SettingsFragment : Fragment() {
         binding.tvSettingsThemeValue.setText(labelRes)
     }
 
-    private fun showThemePickerDialog() {
-        val options = arrayOf(
-            getString(R.string.theme_system),
-            getString(R.string.theme_light),
-            getString(R.string.theme_dark)
-        )
-        val current = viewModel.getThemeMode().coerceIn(0, 2)
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.settings_theme_title)
-            .setSingleChoiceItems(options, current) { dialog, which ->
-                viewModel.setThemeMode(which)
-                updateThemeLabel()
-                dialog.dismiss()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+    private fun showThemePickerSheet() {
+        showMuntjacThemePickerSheet(
+            currentMode = viewModel.getThemeMode().coerceIn(0, 2)
+        ) { selectedMode ->
+            viewModel.setThemeMode(selectedMode)
+            updateThemeLabel()
+        }
     }
 
-    private fun showResetConfirmDialog() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.settings_reset_confirm_title)
-            .setMessage(R.string.settings_reset_confirm_message)
-            .setPositiveButton(R.string.confirm) { _, _ ->
-                viewModel.resetAllData()
-                Toast.makeText(requireContext(), R.string.settings_reset_done, Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+    private fun showResetConfirmSheet() {
+        showMuntjacConfirmSheet(
+            title = getString(R.string.settings_reset_confirm_title),
+            message = getString(R.string.settings_reset_confirm_message),
+            confirmText = "確定重置",
+            isDestructive = true
+        ) {
+            viewModel.resetAllData()
+            Toast.makeText(requireContext(), R.string.settings_reset_done, Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onDestroyView() {

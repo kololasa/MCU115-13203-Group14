@@ -101,7 +101,8 @@ data class TransactionEntity(
     val categoryId: Long,
     val note: String = "",
     val timestampMillis: Long,
-    val toAccountId: Long? = null
+    val toAccountId: Long? = null,
+    val invoiceNumber: String? = null
 )
 
 data class TransactionWithDetails(

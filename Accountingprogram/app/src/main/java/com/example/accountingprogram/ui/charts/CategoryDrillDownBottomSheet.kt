@@ -1,27 +1,19 @@
 package com.example.accountingprogram.ui.charts
 
 import android.os.Bundle
-import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -40,19 +32,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
-import com.example.accountingprogram.R
 import com.example.accountingprogram.data.TransactionType
 import com.example.accountingprogram.ui.AccountingViewModel
+import com.example.accountingprogram.ui.components.MuntjacSheetFrame
+import com.example.accountingprogram.ui.components.showMuntjacBudgetSheet
 import com.example.accountingprogram.ui.entry.AddEditTransactionBottomSheet
 import com.example.accountingprogram.ui.theme.AccountingTheme
+import com.example.accountingprogram.ui.theme.MuntjacShapes
+import com.example.accountingprogram.ui.theme.MuntjacTheme
 import com.example.accountingprogram.util.Formatters
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
 import kotlin.math.roundToInt
 
 class CategoryDrillDownBottomSheet : BottomSheetDialogFragment() {
@@ -84,155 +77,123 @@ class CategoryDrillDownBottomSheet : BottomSheetDialogFragment() {
                     val totalCents = matchingTxs.sumOf { it.transaction.amountCents }
                     val categoryBudget = expenseCats.firstOrNull { it.id == categoryId }?.monthlyBudgetCents ?: 0L
 
-                    Surface(
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                        color = MaterialTheme.colorScheme.surface
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 16.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .size(width = 40.dp, height = 4.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.outlineVariant)
-                            )
-                            Spacer(Modifier.height(14.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column {
-                                    Text(
-                                        text = "$categoryName · ${Formatters.formatYearMonth(ym.year, ym.month)}",
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                    MuntjacSheetFrame(
+                        title = "$categoryName · ${Formatters.formatYearMonth(ym.year, ym.month)}",
+                        subtitle = "共 ${matchingTxs.size} 筆 · 合計 ${Formatters.formatCurrency(totalCents)}",
+                        headerAction = if (txType == TransactionType.EXPENSE) {
+                            {
+                                FilledTonalButton(
+                                    onClick = { showCategoryBudgetSheet(categoryId, categoryName, categoryBudget) },
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
+                                ) {
                                     Text(
-                                        text = "共 ${matchingTxs.size} 筆 · 合計 ${Formatters.formatCurrency(totalCents)}",
-                                        fontSize = 13.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = if (categoryBudget > 0L) "調整預算" else "設預算",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
-                                if (txType == TransactionType.EXPENSE) {
-                                    FilledTonalButton(
-                                        onClick = { showCategoryBudgetDialog(categoryId, categoryName, categoryBudget) },
-                                        colors = ButtonDefaults.filledTonalButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
+                            }
+                        } else null
+                    ) {
+                        if (txType == TransactionType.EXPENSE && categoryBudget > 0L) {
+                            val ratio = totalCents.toFloat() / categoryBudget.toFloat()
+                            val pct = (ratio * 100f).roundToInt()
+                            val over = totalCents > categoryBudget
+                            val barColor = if (over) MuntjacTheme.colors.expense else Color(accentColorInt)
+                            Surface(
+                                shape = MuntjacShapes.Control,
+                                color = MaterialTheme.colorScheme.background,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = if (categoryBudget > 0L) "調整預算" else "設預算",
+                                            text = "分類預算 ${Formatters.formatCurrency(categoryBudget)}",
                                             fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold
+                                            color = MuntjacTheme.colors.secondaryTextAccessible
+                                        )
+                                        Text(
+                                            text = if (over) "已超支 ${Formatters.formatCurrency(totalCents - categoryBudget)} ($pct%)"
+                                            else "剩餘 ${Formatters.formatCurrency(categoryBudget - totalCents)} ($pct%)",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = barColor
                                         )
                                     }
+                                    Spacer(Modifier.height(8.dp))
+                                    LinearProgressIndicator(
+                                        progress = { ratio.coerceIn(0f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(4.dp)),
+                                        color = barColor,
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                    )
                                 }
                             }
-
-                            if (txType == TransactionType.EXPENSE && categoryBudget > 0L) {
-                                Spacer(Modifier.height(12.dp))
-                                val ratio = (totalCents.toFloat() / categoryBudget.toFloat())
-                                val pct = (ratio * 100f).roundToInt()
-                                val over = totalCents > categoryBudget
-                                val barColor = if (over) Color(0xFFC85A48) else Color(accentColorInt)
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                                ) {
-                                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text(
-                                                text = "分類預算 ${Formatters.formatCurrency(categoryBudget)}",
-                                                fontSize = 12.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = if (over) "已超支 ${Formatters.formatCurrency(totalCents - categoryBudget)} ($pct%)"
-                                                else "剩餘 ${Formatters.formatCurrency(categoryBudget - totalCents)} ($pct%)",
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = barColor
-                                            )
-                                        }
-                                        Spacer(Modifier.height(6.dp))
-                                        LinearProgressIndicator(
-                                            progress = { ratio.coerceIn(0f, 1f) },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(6.dp)
-                                                .clip(RoundedCornerShape(3.dp)),
-                                            color = barColor,
-                                            trackColor = MaterialTheme.colorScheme.outlineVariant
-                                        )
-                                    }
-                                }
-                            }
-
                             Spacer(Modifier.height(12.dp))
+                        }
 
-                            if (matchingTxs.isEmpty()) {
-                                Text(
-                                    text = "這個分類本月沒有紀錄",
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(vertical = 24.dp).align(Alignment.CenterHorizontally)
-                                )
-                            } else {
-                                LazyColumn(
+                        if (matchingTxs.isEmpty()) {
+                            Text(
+                                text = "這個分類本月沒有紀錄",
+                                fontSize = 13.sp,
+                                color = MuntjacTheme.colors.secondaryTextAccessible,
+                                modifier = Modifier
+                                    .padding(vertical = 24.dp)
+                                    .align(Alignment.CenterHorizontally)
+                            )
+                        } else {
+                            matchingTxs.forEachIndexed { idx, item ->
+                                if (idx > 0) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                }
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(max = 360.dp)
-                                ) {
-                                    items(matchingTxs, key = { it.transaction.id }) { item ->
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                    dismiss()
-                                                    AddEditTransactionBottomSheet.newEditInstance(item.transaction)
-                                                        .show(parentFragmentManager, AddEditTransactionBottomSheet.TAG)
-                                                }
-                                                .padding(vertical = 11.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = item.transaction.note.ifBlank { item.category.name },
-                                                    fontSize = 14.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = "${Formatters.formatDateShort(item.transaction.timestampMillis)} · ${item.account.name}",
-                                                    fontSize = 12.sp,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Text(
-                                                text = Formatters.formatCurrency(item.transaction.amountCents),
-                                                fontSize = 15.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (txType == TransactionType.INCOME) Color(0xFF4F6D56) else Color(0xFFC85A48)
-                                            )
+                                        .clickable {
+                                            dismiss()
+                                            AddEditTransactionBottomSheet.newEditInstance(item.transaction)
+                                                .show(parentFragmentManager, AddEditTransactionBottomSheet.TAG)
                                         }
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                        .padding(vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                        Text(
+                                            text = item.transaction.note.ifBlank { item.category.name },
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${Formatters.formatDateShort(item.transaction.timestampMillis)} · ${item.account.name}",
+                                            fontSize = 12.sp,
+                                            color = MuntjacTheme.colors.secondaryTextAccessible,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
+                                    Text(
+                                        text = Formatters.formatCurrency(item.transaction.amountCents),
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (txType == TransactionType.INCOME) MuntjacTheme.colors.income
+                                        else MuntjacTheme.colors.expense
+                                    )
                                 }
                             }
-                            Spacer(Modifier.height(12.dp))
                         }
                     }
                 }
@@ -240,46 +201,17 @@ class CategoryDrillDownBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
-    private fun showCategoryBudgetDialog(categoryId: Long, categoryName: String, currentBudget: Long) {
+    private fun showCategoryBudgetSheet(categoryId: Long, categoryName: String, currentBudget: Long) {
         val ctx = requireContext()
-        val inputLayout = TextInputLayout(ctx).apply {
-            hint = "輸入每月上限（留空或 0 取消）"
-            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+        showMuntjacBudgetSheet(
+            title = "「$categoryName」分類月預算",
+            subtitle = "超出此金額將在統計圖表與分類列表標紅提醒",
+            currentBudgetCents = currentBudget
+        ) { cents ->
+            viewModel.updateCategoryBudget(categoryId, cents)
+            val msg = if (cents == 0L) "已取消「$categoryName」分類預算" else "已儲存「$categoryName」分類預算"
+            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
         }
-        val editText = TextInputEditText(ctx).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            if (currentBudget > 0L) {
-                setText(Formatters.formatEditableAmount(currentBudget))
-                selectAll()
-            }
-        }
-        inputLayout.addView(editText)
-        val container = FrameLayout(ctx).apply {
-            val padH = (20 * resources.displayMetrics.density).toInt()
-            val padT = (12 * resources.displayMetrics.density).toInt()
-            setPadding(padH, padT, padH, 0)
-            addView(inputLayout)
-        }
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle("「$categoryName」月預算")
-            .setView(container)
-            .setPositiveButton(R.string.confirm) { _, _ ->
-                val raw = editText.text?.toString()?.trim().orEmpty()
-                if (raw.isEmpty()) {
-                    viewModel.updateCategoryBudget(categoryId, 0L)
-                    Toast.makeText(ctx, "已取消「$categoryName」分類預算", Toast.LENGTH_SHORT).show()
-                } else {
-                    val cents = Formatters.parseCurrencyToCents(raw)
-                    if (cents == null || cents < 0L) {
-                        Toast.makeText(ctx, R.string.invalid_amount_error, Toast.LENGTH_SHORT).show()
-                    } else {
-                        viewModel.updateCategoryBudget(categoryId, cents)
-                        Toast.makeText(ctx, "已儲存「$categoryName」分類預算", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     companion object {
